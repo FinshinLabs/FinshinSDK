@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### ⚠️ Breaking Changes
+
+- **模型段成员名跟着段名改**：`ConfigSection.AI = "ai"` 换成 `ConfigSection.MODEL = "model"`，配置文件的段表名也从 `ai` 变成 `model`。
+
 ---
 
 ## [0.1.0] - 2026-11-15
