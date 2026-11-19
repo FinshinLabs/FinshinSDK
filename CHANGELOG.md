@@ -15,6 +15,7 @@
   - `SectionSpec` 必带 `title`，`FieldSpec` 必带 `label` 与 `desc`，按旧形状构造会因缺必填参数报错。
   - `ConfigGroup` 与 `SectionSpec.group` 撤销，大类改由配置来源身份定，仍交 `group=` 的旧写法构造即报错。
 - **模型段成员名跟着段名改**：`ConfigSection.AI = "ai"` 换成 `ConfigSection.MODEL = "model"`，配置文件的段表名也从 `ai` 变成 `model`。
+- **配置项身份换成带来源的对象**：`ConfigPath` 由点分字符串改为装来源、段、键三段的冻结对象，`ConfigKey.path` 多收一个来源参数，`FieldSpec.path` 撤销，按点分原串判身份的代码要改成取对象。
 
 ### ✨ Added
 
