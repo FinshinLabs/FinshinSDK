@@ -30,6 +30,7 @@
 
 ### ✨ Added
 
+- **插件运行期异常基类**：新增 `PluginError`，外部插件的运行期错误统一挂它下面。
 - **配置保存连通检查**：
   - `SourceDeclaration` 新增可选 `probe` 与 `probe_label`，`probe` 吃 `ConfigValues` 回一份 `ConnectionPlan`，保存配置时随平台那轮并进进度表。
   - 新增 `ConnectionPlan`、`ProbeChannel`、`ProbeRow`、`ProbeResult`、`ProbeOutcome` 与 `PlanVerdict`。
