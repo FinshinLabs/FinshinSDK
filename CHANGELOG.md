@@ -8,6 +8,11 @@
 
 ### ⚠️ Breaking Changes
 
+- **插件声明与装载面收口**：
+  - `plugin.toml` 撤销，插件名与依赖取项目声明的 `pyproject.toml`。
+  - 标题、说明、资源与帮助改由插件目录的 `_declaration.py` 交出。
+  - `PluginFileName.MANIFEST`、`ManifestKey`、`HelpKey`、`MANIFEST_FIELDS`、`HelpFlagDTO`、`HelpCommandDTO`、`HelpSectionDTO` 删除，`ADAPTER_DECLARATION_FILE` 改名 `PROJECT_MANIFEST_FILE`。
+  - `ADAPTERS_PKG`、`PLUGINS_PKG`、`INSTALLED_PLUGINS_NAME`、`INSTALLED_PLUGINS_PKG` 与 `PluginFileName.STATE` 删除，随包插件树名、外部插件挂载点与适配器装载根归本体。
 - **平台与标识面收口**：
   - `Platform` 删除，适配器与插件改自交 `PlatformCode` 与 `SourceCode`。
   - 实例身份码改用 `ProfileKey`，`make_profile_code` / `platform_of_profile` 换成 `make_profile_key` / `platform_of_key`。
