@@ -6,6 +6,18 @@
 
 ## [Unreleased]
 
+### ⚠️ Breaking Changes
+
+- **会话快照撤掉摘要字段**：`SessionDTO` 与 `SessionPatchDTO` 不再带 `summary`，读写会话的件按新形状构造。
+
+### ✨ Added
+
+- **配置保存连通检查**：
+  - `SourceDeclaration` 新增可选 `probe` 与 `probe_label`，`probe` 吃 `ConfigValues` 回一份 `ConnectionPlan`，保存配置时随平台那轮并进进度表。
+  - 新增 `ConnectionPlan`、`ProbeChannel`、`ProbeRow`、`ProbeResult`、`ProbeOutcome` 与 `PlanVerdict`。
+  - 进度行、每路预算、收尾裁决与提示话术都由适配器决定，`PlanVerdict` 新增 `fatal` 旗。
+- **字段显隐**：新增 `FieldCondition` 与 `FieldSpec.visible_when`，按同段另一字段取值决定一行是否显示。
+
 ---
 
 ## [0.2.0] - 2026-11-19
