@@ -13,6 +13,11 @@
   - 标题、说明、资源与帮助改由插件目录的 `_declaration.py` 交出。
   - `PluginFileName.MANIFEST`、`ManifestKey`、`HelpKey`、`MANIFEST_FIELDS`、`HelpFlagDTO`、`HelpCommandDTO`、`HelpSectionDTO` 删除，`ADAPTER_DECLARATION_FILE` 改名 `PROJECT_MANIFEST_FILE`。
   - `ADAPTERS_PKG`、`PLUGINS_PKG`、`INSTALLED_PLUGINS_NAME`、`INSTALLED_PLUGINS_PKG` 与 `PluginFileName.STATE` 删除，随包插件树名、外部插件挂载点与适配器装载根归本体。
+- **门面导出范围收窄**：
+  - `BasePlugin`、`MessageRoute`、`BackgroundLoop`、`QueuedAction`、`PlatformMoment` 与 `MomentSubscription` 不再由 `finshin_sdk` 根代发，改从 `finshin_sdk.domain` 取。
+  - 配置结构（`ConfigPath`、`ConfigPathKey`、`ConfigValue`、`FieldCondition`、`FieldSpec`、`SectionSpec`、`SourceDeclaration`）改从 `finshin_sdk.domain.config` 取。
+  - 标识类型（`ChatId`、`ContainerCode`、`MessageId`、`PlatformCode`、`PrincipalKey`、`ProfileKey`、`SessionKey`、`SourceCode`、`TaskKey` 与 `UserId`）改从 `finshin_sdk.domain.ids` 取。
+  - `finshin_sdk` 根门面、`domain`、`domain.config`、`dto` 与 `exceptions` 不再声明 `__all__`，导入即出口，`import *` 取到模块内全部公开名。
 - **平台与标识面收口**：
   - `Platform` 删除，适配器与插件改自交 `PlatformCode` 与 `SourceCode`。
   - 实例身份码改用 `ProfileKey`，`make_profile_code` / `platform_of_profile` 换成 `make_profile_key` / `platform_of_key`。
