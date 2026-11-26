@@ -35,6 +35,7 @@
 
 ### ✨ Added
 
+- **插件声明形状**：新增 `PluginDeclaration`、`SectionHelp`、`CommandHelp` 与 `FlagHelp`，插件在 `_declaration.py` 里交出标题、说明、资源与帮助菜单。
 - **插件运行期异常基类**：新增 `PluginError`，外部插件的运行期错误统一挂它下面。
 - **配置保存连通检查**：
   - `SourceDeclaration` 新增可选 `probe` 与 `probe_label`，`probe` 吃 `ConfigValues` 回一份 `ConnectionPlan`，保存配置时随平台那轮并进进度表。
