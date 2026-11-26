@@ -48,6 +48,10 @@
   - 进度行、每路预算、收尾裁决与提示话术都由适配器决定，`PlanVerdict` 新增 `fatal` 旗。
 - **字段显隐**：新增 `FieldCondition` 与 `FieldSpec.visible_when`，按同段另一字段取值决定一行是否显示。
 
+### 🔧 Changed
+
+- **门面再导出显式标注**：根门面、`domain`、`domain.config`、`dto` 与 `exceptions` 的代发名改为显式再导出，类型检查器从门面取名字不再报未导出。
+
 ---
 
 ## [0.2.0] - 2026-11-19
