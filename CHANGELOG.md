@@ -8,7 +8,25 @@
 
 ### ⚠️ Breaking Changes
 
+- **平台与标识面收口**：
+  - `Platform` 删除，适配器与插件改自交 `PlatformCode` 与 `SourceCode`。
+  - 实例身份码改用 `ProfileKey`，`make_profile_code` / `platform_of_profile` 换成 `make_profile_key` / `platform_of_key`。
+  - `ConfigPath` 的串出口只留 `dotted`（来源、段、键三段，返回 `ConfigPathKey`），删 `__str__`、`KEY_SEP` 与 `FieldKey`。
+  - `PrincipalDTO`、`MessageRefDTO`、`SessionDTO`、`TaskDTO` 的联合键属性统一叫 `dotted`，`TaskRequestDTO` 补同名出口。
+  - `TaskId`、`ContainerKey` 改名 `TaskKey`、`ContainerCode`，`MsgReferenceDTO` 改名 `MessageRefDTO`。
+- **配置词表撤出接口包**：
+  - `ConfigKey`、`ConfigSection`、`SECTIONS_BY_PLATFORM` 与 `ProxyMode` 删除，段名与键名改由本体与插件自持。
+  - `ConfigSnapshot` 改名 `ConfigValues`。
+- **随包名单、档位与状态键撤出**：
+  - `BUNDLED_PLUGIN_PRIORITY`、`is_enabled`、`resolve_claims` 与 `StateKey` 删除，随包名单、加载档位、在场判定、命令名抢占与实例状态键归本体。
+  - `CommandPriority` 改名 `PluginPriority`，`AdapterManifestKey` 改名 `AdapterManifestKeys`，`ADAPTER_MANIFEST_FIELDS` 改名 `ADAPTER_MANIFEST_TABLE`。
+  - `ArgsValue` 改名 `FlagValue`，`AdapterFieldSpec` 与 `ManifestFieldSpec` 撤出公开名。
+- **适配器入口件六件**：
+  - 新增 `sections`、`plan_for` 与 `credential`，`plan_for` 改关键字可调用，`credential` 新增 `item`。
+  - 旧单通道探测交口撤销，进度行状态收成 `RowStatus`。
 - **会话快照撤掉摘要字段**：`SessionDTO` 与 `SessionPatchDTO` 不再带 `summary`，读写会话的件按新形状构造。
+- **异常族收窄**：`TelegramServerError` 改名 `ServerUnreachableError`，`DirectTimeoutError`、`TokenError`、`TokenFormatError` 与代理异常族搬回平台适配器。
+- **平台专属名回适配器**：`MediaGroupId` 从接口包移到 Telegram 适配器，`MessageKey` 暂不对外。
 
 ### ✨ Added
 
