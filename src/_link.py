@@ -4,11 +4,10 @@
 """
 
 from collections.abc import Callable
-from typing import TypeAlias
 
 # 宿主交来的两只实现
-_FailureSink: TypeAlias = Callable[[str, BaseException, str | None], None]
-_RecoverySink: TypeAlias = Callable[[], None]
+_FailureSink = Callable[[str, BaseException, str | None], None]
+_RecoverySink = Callable[[], None]
 
 _UNBOUND = "断链上报件还没绑上实现"
 

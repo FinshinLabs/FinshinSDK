@@ -12,6 +12,7 @@ requires-python = ">=3.11,<4.0"
 package-dir = { "finshin_sdk" = "src" }
 packages = [
     "finshin_sdk",
+    "finshin_sdk.contracts",
     "finshin_sdk.domain",
     "finshin_sdk.exceptions",
     "finshin_sdk.domain.config",

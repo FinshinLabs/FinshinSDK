@@ -6,8 +6,6 @@
 from ._adapter import (
     ADAPTER_ENTRY_ATTR as ADAPTER_ENTRY_ATTR,
     ADAPTER_ENTRY_GROUP as ADAPTER_ENTRY_GROUP,
-    ADAPTER_MANIFEST_TABLE as ADAPTER_MANIFEST_TABLE,
-    AdapterManifestKeys as AdapterManifestKeys,
 )
 from ._command import (
     BindFailure as BindFailure,
@@ -20,42 +18,17 @@ from ._command import (
 )
 from ._container import make_container as make_container
 from ._content import ContentKind as ContentKind
-from ._plan import (
-    ConfigValues as ConfigValues,
-    ConnectionPlan as ConnectionPlan,
-    PlanVerdict as PlanVerdict,
-    ProbeChannel as ProbeChannel,
-    ProbeOutcome as ProbeOutcome,
-    ProbeResult as ProbeResult,
-    ProbeRow as ProbeRow,
-    RowStatus as RowStatus,
-)
 from ._platform import (
     ChatScope as ChatScope,
     make_profile_key as make_profile_key,
     platform_of_key as platform_of_key,
 )
 from ._plugin import (
-    PLUGIN_NAME_PREFIX as PLUGIN_NAME_PREFIX,
-    ActionRun as ActionRun,
-    BackgroundLoop as BackgroundLoop,
-    BasePlugin as BasePlugin,
-    CommandHelp as CommandHelp,
+    PLUGIN_DECLARATION_FILE as PLUGIN_DECLARATION_FILE,
     CommandTaken as CommandTaken,
-    FlagHelp as FlagHelp,
-    MessageRoute as MessageRoute,
-    MomentRun as MomentRun,
-    MomentSubscription as MomentSubscription,
-    PlatformMoment as PlatformMoment,
     PluginClaim as PluginClaim,
-    PluginDeclaration as PluginDeclaration,
-    PluginFileName as PluginFileName,
     PluginMark as PluginMark,
     PluginPriority as PluginPriority,
-    QueuedAction as QueuedAction,
-    RouteMatcher as RouteMatcher,
-    RouteSink as RouteSink,
-    SectionHelp as SectionHelp,
 )
 from ._role import (
     ChatRole as ChatRole,

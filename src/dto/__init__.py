@@ -17,7 +17,6 @@ from ._interaction import (
     InboundEventDTO as InboundEventDTO,
     OutboundPayloadDTO as OutboundPayloadDTO,
 )
-from ._plugin import PluginManifestDTO as PluginManifestDTO
 from ._session import (
     MessageDTO as MessageDTO,
     SessionDTO as SessionDTO,

@@ -7,10 +7,10 @@
 from typing import NewType
 
 # 联合键
-SessionKey = NewType("SessionKey", str)  # SessionDTO.dotted
-MessageKey = NewType("MessageKey", str)  # MessageRefDTO.dotted
-PrincipalKey = NewType("PrincipalKey", str)  # PrincipalDTO.dotted
-TaskKey = NewType("TaskKey", str)  # f"{PrincipalDTO.dotted}.{动作名}"
+SessionKey = NewType("SessionKey", str)
+MessageKey = NewType("MessageKey", str)
+PrincipalKey = NewType("PrincipalKey", str)
+TaskKey = NewType("TaskKey", str)
 
 # 平台原始标识
 ChatId = NewType("ChatId", str)
@@ -18,7 +18,7 @@ UserId = NewType("UserId", str)
 MessageId = NewType("MessageId", str)
 
 # 派生单段码
-ContainerCode = NewType("ContainerCode", str)  # g/u 前缀
+ContainerCode = NewType("ContainerCode", str)
 PlatformCode = NewType("PlatformCode", str)
 SourceCode = NewType("SourceCode", str)
-ProfileKey = NewType("ProfileKey", str)  # 平台码.账号 id
+ProfileKey = NewType("ProfileKey", str)

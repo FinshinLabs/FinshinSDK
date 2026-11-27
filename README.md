@@ -10,15 +10,28 @@
 
 ## 跑法
 
+改过 `src/` 后先按 [挂载子仓](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/development.md#挂载子仓) 重装接口包，再跑下面的命令。不重装会读到 `.venv` 里的旧包。第二条命令要求主仓已按同一版接口包改接。
+
 ```powershell
 # 在主仓根执行
 python -m pytest finshin/sdk/tests -q
 python -m pytest devtools/tests/test_public_pieces.py devtools/tests/test_command_bind.py
 ```
 
-本仓自带纯函数用例，门面代发与命令绑定仍由主仓那棵树里的用例覆盖，全量口径见 [测试](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/testing.md)。改过 `src/` 的生效步骤见 [挂载子仓](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/development.md#挂载子仓)。
+本仓自带纯函数用例，门面代发与命令绑定仍由主仓那棵树里的用例覆盖，全量口径见 [测试](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/testing.md)。
 
 ## 对外边界与规范
+
+插件与适配器从 `finshin_sdk.contracts` 取契约。配置值类型与身份码仍从 `finshin_sdk.domain.config`、`finshin_sdk.domain.ids` 取。`ProbeContext` 收来源当前值、来源身份码、凭证与宿主交来的系统代理。适配器按来源自己的代理配置项与宿主交来的系统代理排路，不新增探测方法。
+
+```python
+from finshin_sdk.contracts import BasePlugin, PluginContract, SourceDeclaration
+
+
+class DemoPlugin(BasePlugin):
+    def contract(self) -> PluginContract:
+        return PluginContract(source=SourceDeclaration(title="示例", sections=()))
+```
 
 - 对外放什么、不放什么见 [分层职责](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/coding-style.md#分层职责)。
 - 构建、tag 与 release 附件见 [子仓供件](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/release-workflow.md#子仓供件)。

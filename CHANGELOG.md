@@ -6,6 +6,32 @@
 
 ## [Unreleased]
 
+### ⚠️ Breaking Changes
+
+- **探测计划支持多条**：
+  - `SourceDeclaration` 删除 `probe` 与 `probe_label`，改为 `plan_specs` 按顺序保存多条 `ConnectionPlanSpec(run, covers)`。
+  - 宿主保存配置时只跑 `covers` 命中项，覆盖项须属于来源声明字段。
+  - `PlanContext` 收 `data`、`source`、`credential`、`system_proxy`，适配器不新增探测方法。
+- **时机事件统一形状**：
+  - `Moment` 提供 `ENGINE_STARTING`、`ENGINE_STOPPING` 与 `CONFIG_APPLIED`，启动在轮询前触发，停机在引擎退出前触发，配置应用后当场触发。
+  - 插件来源保存后当场触发，适配器来源重启后触发。
+  - `MomentEvent` 只带时机与平台能力，`EventSubscription(moment, covers, run)` 按配置项交集接收变化。
+  - 启停两时机无条件运行且覆盖项为空元组，插件构造时校验覆盖项属于来源声明字段。
+  - `PlatformAssembly.platform_moments` 删除，时机订阅改由插件交。
+- **外发方法合一**：
+  - `reply` 与 `answer` 删除，改由 `send(content, *, quote=False)` 按 `quote` 决定是否引用。
+  - `respond(content)` 在群聊自动引用，其余直接发。
+  - `HandlerContext.mention_fragment`、`InteractionPort.mention_fragment` 与 `send_message` 的 `mention` 参数删除，入站 `is_mention_bot` 保留。
+
+### ✨ Added
+
+- **插件接收配置视图**：
+  - `BasePlugin.bind_config(view)` 让插件在取契约与重绑时接收当前来源 `SourceConfig(source, owner_id, data_dir)`。
+  - `SourceConfig` 按 `ConfigRef(section, key)` 读配置值与文件正文。
+  - `FieldSpec.template` 非空即文件型项，支持读当前正文、读上次生效正文（`read_applied`）、读模板与写正文。
+  - 新增只读项 `EFFECTIVE_PROXY_ITEM`，空串即直连。
+- **覆盖项判定**：新增 `covers_hit(covers, changed)` 按配置项交集判命中，`ConnectionPlanSpec.covers` 用 `ConfigRef` 指回配置项。
+
 ---
 
 ## [0.3.0] - 2026-11-26

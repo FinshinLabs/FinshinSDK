@@ -5,7 +5,6 @@
 
 from collections.abc import Callable
 from enum import StrEnum
-from typing import TypeAlias
 
 
 class LogLevel(StrEnum):
@@ -17,7 +16,7 @@ class LogLevel(StrEnum):
 
 
 # 宿主交来的实现，异常位可空
-_LogSink: TypeAlias = Callable[[str, LogLevel, str, BaseException | None], None]
+_LogSink = Callable[[str, LogLevel, str, BaseException | None], None]
 
 _UNBOUND = "日志件还没绑上实现"
 

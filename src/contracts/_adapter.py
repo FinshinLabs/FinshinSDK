@@ -1,17 +1,24 @@
 """适配器契约
 
-- 定义交互端口与适配器基类的抽象接口
+- 定义路由挂载口、交互端口与适配器基类
 """
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, Protocol
 
-from .domain import MessageRoute, RouteSink
-from .domain.ids import PlatformCode
-from .dto import MessageRefDTO, OutboundPayloadDTO, PrincipalDTO
+from ..domain.ids import PlatformCode
+from ..dto import MessageRefDTO, OutboundPayloadDTO, PrincipalDTO
+from ._plugin import MessageRoute
 
-# 清单编译器：把插件交出的路由清单编译成本平台的路由对象
+
+class RouteSink(Protocol):
+    """平台引擎的路由挂载口"""
+
+    def include_router(self, router: Any) -> Any:
+        """挂上一份路由"""
+
+
 RouterBuilder = Callable[[Sequence[MessageRoute]], Any]
 
 
@@ -27,25 +34,16 @@ class InteractionPort(ABC):
         principal: PrincipalDTO,
         content: OutboundPayloadDTO,
         *,
-        mention: bool = False,
         reply_ref: MessageRefDTO | None = None,
     ) -> MessageRefDTO | None:
         """发送消息
 
         - 引用锚非空时引用该消息
-        - 提及位为真时提及目标主体
         """
 
     @abstractmethod
     async def probe_existence(self, target: MessageRefDTO) -> bool:
         """探测消息是否仍存在"""
-
-    @abstractmethod
-    def mention_fragment(self, principal: PrincipalDTO) -> str:
-        """生成提及文本片段
-
-        - 各平台返回格式不同，由子类实现
-        """
 
 
 class BaseAdapter(ABC):
