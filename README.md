@@ -2,7 +2,7 @@
 
 [![主仓 FinshinImpact](https://img.shields.io/badge/主仓-FinshinImpact-blue.svg)](https://github.com/FinshinLabs/FinshinImpact)
 
-插件与适配器共用的那一包：契约基类、领域词表、数据形状、异常族与命令绑定，本体与外部件同时读这一份。运行时只依赖标准库，Python 3.11 及以上。
+插件与适配器共用的那一包：契约基类与网络客户端协议、领域词表、数据形状、异常族、命令绑定，外加发言帧、异常兜底、指纹、原子写与主人占位填充。日志、断链上报、授权名单、宿主成品路径、启用插件清单、网络、任务队列与报错文案由宿主装配时注入。本体与外部件同时读这一份，运行时只依赖标准库，Python 3.11 及以上。
 
 ## 放在哪儿
 
@@ -18,7 +18,7 @@ python -m pytest finshin/sdk/tests -q
 python -m pytest devtools/tests/test_public_pieces.py devtools/tests/test_command_bind.py
 ```
 
-本仓自带纯函数用例，门面代发与命令绑定仍由主仓那棵树里的用例覆盖，全量口径见 [测试](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/testing.md)。
+本仓自带用例，门面代发与命令绑定仍由主仓那棵树里的用例覆盖，全量口径见 [测试](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/testing.md)。
 
 ## 对外边界与规范
 

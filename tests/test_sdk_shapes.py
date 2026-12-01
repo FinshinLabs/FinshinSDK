@@ -1,4 +1,4 @@
-"""接口包纯函数用例
+"""配置项身份、DTO 身份串与契约形状用例
 
 - 覆盖配置项身份、实例身份码与各 DTO 的身份串
 - 覆盖项目来源名的种类与短名
@@ -9,15 +9,44 @@
 - 覆盖适配器入口件
 - 覆盖插件运行期异常基类
 - 覆盖插件声明与帮助形状
+- 覆盖授权名单注入插座
+- 覆盖宿主成品路径与启用插件清单注入插座
+- 覆盖网络、任务队列与报错文案注入插座
+- 覆盖任务排队项、队列协议与主人占位填充
 """
 
 import asyncio
+import inspect
 from dataclasses import fields
+from pathlib import Path
 from typing import Any, TypeVar, cast
 
 import pytest
 
-from finshin_sdk import ADAPTER_KIND, PLUGIN_KIND, PROJECT_NAME_PATTERN
+from finshin_sdk import (
+    ADAPTER_KIND,
+    OWNER_PLACEHOLDER,
+    PLUGIN_KIND,
+    PROJECT_NAME_PATTERN,
+    HostPaths,
+    add_admin,
+    bind_access,
+    bind_describe,
+    bind_network,
+    bind_paths,
+    bind_plugin_catalog,
+    bind_task_queue,
+    describe_error,
+    host_paths,
+    inject_owner,
+    is_admin,
+    list_admins,
+    network_client,
+    owner_id,
+    plugin_catalog,
+    remove_admin,
+    task_queue,
+)
 from finshin_sdk.contracts import (
     AdapterParts,
     BaseAdapter,
@@ -34,6 +63,7 @@ from finshin_sdk.contracts import (
     MessageRoute,
     Moment,
     MomentEvent,
+    NetworkClient,
     PlanVerdict,
     PluginContract,
     PluginDeclaration,
@@ -47,6 +77,8 @@ from finshin_sdk.contracts import (
     SectionSpec,
     SourceConfig,
     SourceDeclaration,
+    TaskItem,
+    TaskQueue,
     covers_hit,
 )
 from finshin_sdk.domain import (
@@ -62,7 +94,9 @@ from finshin_sdk.domain.ids import (
     ContainerCode,
     MessageId,
     PlatformCode,
+    PrincipalKey,
     ProfileKey,
+    SessionKey,
     SourceCode,
     UserId,
 )
@@ -544,3 +578,238 @@ def test_adapter_parts_holds_source_and_runtime_factory() -> None:
     assert parts.source is source
     assert parts.assemble is assemble
     assert parts.credential is credential
+
+
+class _FakeGrants:
+    """内存授权名单"""
+
+    def __init__(self) -> None:
+        self.rows: dict[str, str] = {}
+
+    async def grant(
+        self,
+        user: UserId,
+        granted_by: PrincipalKey,
+        expires_at: float | None = None,
+    ) -> bool:
+        """授予权限"""
+        if user in self.rows:
+            return False
+        self.rows[user] = granted_by
+        return True
+
+    async def revoke(self, user: UserId) -> bool:
+        """撤销权限"""
+        return self.rows.pop(user, None) is not None
+
+    async def list_active(self) -> tuple[UserId, ...]:
+        """列出未到期的授权"""
+        return tuple(UserId(key) for key in self.rows)
+
+    async def contains(self, user: UserId) -> bool:
+        """判断用户是否持有未过期授权"""
+        return user in self.rows
+
+
+def test_access_raises_until_host_binds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """没绑实现就调用当场抛"""
+    monkeypatch.setattr("finshin_sdk._access._owner_of", None)
+    monkeypatch.setattr("finshin_sdk._access._grants", None)
+
+    with pytest.raises(RuntimeError, match="授权件还没绑上实现"):
+        owner_id()
+    with pytest.raises(RuntimeError, match="授权件还没绑上实现"):
+        asyncio.run(is_admin(UserId("1")))
+
+
+def test_access_bound_runs_owner_and_grant_calls() -> None:
+    """绑上假主人与假仓储后四法走通"""
+    repo = _FakeGrants()
+    bind_access(lambda: "456", repo)
+
+    assert owner_id() == "456"
+    assert asyncio.run(add_admin(UserId("1"), PrincipalKey("tg.9.456"))) is True
+    assert asyncio.run(add_admin(UserId("1"), PrincipalKey("tg.9.456"))) is False
+    assert asyncio.run(is_admin(UserId("1"))) is True
+    assert asyncio.run(list_admins()) == (UserId("1"),)
+    assert asyncio.run(remove_admin(UserId("1"))) is True
+    assert asyncio.run(is_admin(UserId("1"))) is False
+
+
+def test_host_paths_and_catalog_raise_until_host_binds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """没绑宿主成品路径与启用插件清单就调用当场抛"""
+    monkeypatch.setattr("finshin_sdk._paths._bound", None)
+    monkeypatch.setattr("finshin_sdk._catalog._fetch", None)
+
+    with pytest.raises(RuntimeError, match="路径件还没绑上实现"):
+        host_paths()
+    with pytest.raises(RuntimeError, match="清单件还没绑上实现"):
+        plugin_catalog()
+
+
+def test_host_paths_and_catalog_return_bound_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """绑上宿主成品路径与启用插件清单取值函数后取回绑进去的值与函数结果"""
+    monkeypatch.setattr("finshin_sdk._paths._bound", None)
+    monkeypatch.setattr("finshin_sdk._catalog._fetch", None)
+    paths = HostPaths(
+        help_image=Path("help.png"),
+        help_digest=Path("help.digest"),
+        font_file=Path("font.ttf"),
+    )
+    manifest = PluginManifestDTO("demo", "demo", (), PluginDeclaration("示例", "说明"))
+
+    bind_paths(paths)
+    bind_plugin_catalog(lambda: [manifest])
+
+    assert host_paths() == paths
+    assert plugin_catalog() == [manifest]
+
+
+class _FakeNetwork:
+    """两发一取的网络替身"""
+
+    async def post_json(
+        self,
+        base_url: str = "",
+        request_path: str = "",
+        headers: dict[str, Any] | None = None,
+        payload: Any = None,
+        timeout: float = 90.0,
+        connect_timeout: float = 10.0,
+    ) -> Any:
+        return {"ok": True}
+
+    async def get_content(
+        self,
+        method: str,
+        base_url: str = "",
+        request_path: str = "",
+        headers: dict[str, Any] | None = None,
+        timeout: float = 90.0,
+        connect_timeout: float = 10.0,
+    ) -> Any:
+        return "ok"
+
+    async def stream_post(
+        self,
+        base_url: str = "",
+        request_path: str = "",
+        headers: dict[str, Any] | None = None,
+        payload: Any = None,
+        timeout: float = 90.0,
+    ) -> Any:
+        yield "data"
+
+
+class _FakeQueue:
+    """入队与释放留痕，其余给定值的队列替身"""
+
+    def __init__(self) -> None:
+        self.items: list[TaskItem] = []
+        self.released = False
+
+    async def enqueue(self, item: TaskItem) -> None:
+        self.items.append(item)
+
+    def size(self, container_key: SessionKey) -> int:
+        return len(self.items)
+
+    async def release(self) -> None:
+        self.released = True
+
+    async def pending_items(self) -> tuple[TaskDTO, ...]:
+        return ()
+
+    async def fail_dead(self) -> int:
+        return 3
+
+
+def test_public_sockets_raise_until_host_binds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """没绑网络、任务队列与报错文案就调用当场抛"""
+    monkeypatch.setattr("finshin_sdk._network._client", None)
+    monkeypatch.setattr("finshin_sdk._task_queue._queue", None)
+    monkeypatch.setattr("finshin_sdk._describe._describe", None)
+
+    with pytest.raises(RuntimeError, match="网络件还没绑上实现"):
+        network_client()
+    with pytest.raises(RuntimeError, match="任务队列件还没绑上实现"):
+        task_queue()
+    with pytest.raises(RuntimeError, match="报错文案还没绑上实现"):
+        describe_error(RuntimeError("x"))
+
+
+def test_public_sockets_return_bound_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """绑上假实现后取回并调通"""
+    monkeypatch.setattr("finshin_sdk._network._client", None)
+    monkeypatch.setattr("finshin_sdk._task_queue._queue", None)
+    monkeypatch.setattr("finshin_sdk._describe._describe", None)
+    network = _FakeNetwork()
+    queue = _FakeQueue()
+    bind_network(cast(NetworkClient, network))
+    bind_task_queue(queue)
+    bind_describe(lambda exc: f"文案:{type(exc).__name__}")
+
+    assert network_client() is network
+    assert asyncio.run(network_client().post_json()) == {"ok": True}
+    assert task_queue() is queue
+    assert asyncio.run(task_queue().enqueue(_task_item())) is None
+    assert task_queue().size(SessionKey("tg.g1")) == 1
+    assert asyncio.run(task_queue().pending_items()) == ()
+    assert asyncio.run(task_queue().fail_dead()) == 3
+    assert asyncio.run(task_queue().release()) is None
+    assert queue.released is True
+    assert describe_error(ValueError("x")) == "文案:ValueError"
+
+
+def _task_item() -> TaskItem:
+    """一条固定排队项"""
+    return TaskItem(
+        container_key=SessionKey("tg.g1"),
+        principal_key=PrincipalKey("tg.g1.456"),
+        kind="demo.chat",
+        ctx=cast(HandlerContext, object()),
+    )
+
+
+def test_task_item_fields_and_defaults() -> None:
+    """排队项五字段齐备，到达序号默认零"""
+    item = _task_item()
+    assert [field.name for field in fields(item)] == [
+        "container_key",
+        "principal_key",
+        "kind",
+        "ctx",
+        "sequence",
+    ]
+    assert item.sequence == 0
+
+
+def test_task_queue_exposes_five_methods() -> None:
+    """队列协议五法齐备，只有查长度是同步法"""
+    assert inspect.iscoroutinefunction(TaskQueue.enqueue)
+    assert not inspect.iscoroutinefunction(TaskQueue.size)
+    assert inspect.iscoroutinefunction(TaskQueue.release)
+    assert inspect.iscoroutinefunction(TaskQueue.pending_items)
+    assert inspect.iscoroutinefunction(TaskQueue.fail_dead)
+    assert list(inspect.signature(TaskQueue.enqueue).parameters) == ["self", "item"]
+    assert list(inspect.signature(TaskQueue.size).parameters) == [
+        "self",
+        "container_key",
+    ]
+
+
+def test_inject_owner_replaces_only_with_owner() -> None:
+    """主人占位符按主人 id 替换，主人为空或正文没有占位即原样交出"""
+    assert OWNER_PLACEHOLDER == "{OWNER_ID}"
+    text = f"主人是{OWNER_PLACEHOLDER}"
+    assert inject_owner(text, "456") == "主人是456"
+    assert inject_owner(text, "  ") == text
+    assert inject_owner("没有占位", "456") == "没有占位"

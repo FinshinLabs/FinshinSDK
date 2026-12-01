@@ -31,6 +31,13 @@
   - `FieldSpec.template` 非空即文件型项，支持读当前正文、读上次生效正文（`read_applied`）、读模板与写正文。
   - 新增只读项 `EFFECTIVE_PROXY_ITEM`，空串即直连。
 - **覆盖项判定**：新增 `covers_hit(covers, changed)` 按配置项交集判命中，`ConnectionPlanSpec.covers` 用 `ConfigRef` 指回配置项。
+- **授权名单注入插座**：
+  - 根门面新增 `bind_access`、`owner_id` 与 `is_admin`。
+  - `contracts` 新增 `GrantAdmin` 与 `GrantRepository` 协议，实现由宿主装配时注入。
+  - 写操作随 `BundledTools` 只下发给本体随包插件。
+- **任务队列注入插座**：
+  - 根门面新增 `bind_task_queue` 与 `task_queue`，`contracts` 新增 `TaskItem` 与 `TaskQueue` 协议（入队、查长度、释放、未完成清单与判死）。
+  - `TaskItem` 去 `container_key`，串行键按 `f"{principal_key}.{kind}"` 现拼，`TaskQueue.size` 收串行键。
 
 ---
 
