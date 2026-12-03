@@ -110,7 +110,12 @@ class PluginContract:
 
 
 class BasePlugin:
-    """插件入口基类"""
+    """插件入口基类
+
+    - declaration 由宿主实例化后注入
+    """
+
+    declaration: "PluginDeclaration"
 
     def bind_config(self, view: SourceConfig) -> None:
         """接收当前来源的配置视图"""

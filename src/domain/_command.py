@@ -21,7 +21,7 @@ class CommandFlag(StrEnum):
     """命令 flag
 
     - -h 全命令默认支持，不登记进清单
-    - 命令自有 flag 写在 plugin.toml 的 help.commands.flags，带短横
+    - 命令自有 flag 写进声明文件的 CommandHelp.flags，每项带短横
     """
 
     HELP = "-h"

@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol, TypeVar
 
 from ..domain.config import ConfigRef, ConfigValue
@@ -75,8 +76,8 @@ class SourceConfig(Protocol):
     - 段名与键名从 ConfigRef 取
     - 缺键取字段默认值，空值报错
     - expected 是期望类型，实现方按它校验并转换
-    - 三只正文方法只对文件型项有效
-    - 来源身份码与主人 id 由宿主随视图交出
+    - 正文方法只对文件型项有效
+    - 来源身份码、主人 id 与运行数据目录由宿主随视图交出
     """
 
     @property
@@ -89,6 +90,11 @@ class SourceConfig(Protocol):
         """本实例当前的主人 id"""
         ...
 
+    @property
+    def data_dir(self) -> Path:
+        """本来源的运行数据目录"""
+        ...
+
     def get(self, item: ConfigRef, expected: type[_T]) -> _T:
         """按配置项身份读取一个值"""
         ...
@@ -97,12 +103,16 @@ class SourceConfig(Protocol):
         """读当前正文，读不到回空串"""
         ...
 
+    def read_applied(self, item: ConfigRef) -> str | None:
+        """读上次生效正文，空文件回空串，缺失或读不懂时回 None"""
+        ...
+
     def template_text(self, item: ConfigRef) -> str:
         """读插件包内模板，无模板回空串"""
         ...
 
     def write_text(self, item: ConfigRef, text: str) -> bool:
-        """写正文，成功回真"""
+        """正文与生效存档成对写入，都写成才回真"""
         ...
 
 

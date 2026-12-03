@@ -38,6 +38,10 @@
 - **任务队列注入插座**：
   - 根门面新增 `bind_task_queue` 与 `task_queue`，`contracts` 新增 `TaskItem` 与 `TaskQueue` 协议（入队、查长度、释放、未完成清单与判死）。
   - `TaskItem` 去 `container_key`，串行键按 `f"{principal_key}.{kind}"` 现拼，`TaskQueue.size` 收串行键。
+- **命令匹配与权限守卫**：根门面新增 `CommandMatch`、`role_of` 与 `require_role`，守卫只收档位，拒绝文案统一由接口包提供。
+- **分步输入**：
+  - 根门面新增 `StepFlow` 与 `handle_command`，按命令声明绑定输入。
+  - 卡表随实例自带，按主体身份存卡，构造不再收流程名。
 
 ---
 

@@ -3,6 +3,7 @@
 - 代发宿主装配件
 - 代发日志、断链上报、授权、成品路径、启用清单、网络、任务队列与报错文案八只宿主注入件
 - 代发发言帧、异常兜底、指纹、原子写与主人填充
+- 代发命令匹配、权限守卫与分步输入
 - 接口版本、项目声明文件名与来源名形状
 """
 
@@ -25,6 +26,11 @@ from ._atomic_write import (
 from ._catalog import (
     bind_plugin_catalog as bind_plugin_catalog,
     plugin_catalog as plugin_catalog,
+)
+from ._commands import (
+    CommandMatch as CommandMatch,
+    require_role as require_role,
+    role_of as role_of,
 )
 from ._describe import (
     bind_describe as bind_describe,
@@ -63,6 +69,10 @@ from ._speaker import (
     media_mark as media_mark,
     quote_block as quote_block,
     speaker_mark as speaker_mark,
+)
+from ._steps import (
+    StepFlow as StepFlow,
+    handle_command as handle_command,
 )
 from ._task_queue import (
     bind_task_queue as bind_task_queue,

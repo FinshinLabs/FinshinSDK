@@ -124,6 +124,10 @@ class _ConfigView:
             "demo": {"model": "demo-model", "temperature": 0.7}
         }
         self.texts = {ConfigRef("demo", "persona"): "当前正文"}
+        self.applied = {
+            ConfigRef("demo", "persona"): "上次生效",
+            ConfigRef("demo", "empty"): "",
+        }
         self.templates = {ConfigRef("demo", "persona"): "模板正文"}
         self.written: dict[ConfigRef, str] = {}
 
@@ -135,6 +139,10 @@ class _ConfigView:
     def owner_id(self) -> str:
         return "456"
 
+    @property
+    def data_dir(self) -> Path:
+        return Path("data") / "demo"
+
     def get(self, item: ConfigRef, expected: type[_T]) -> _T:
         assert expected in (str, float)
         return cast(_T, self.values[item.section][item.key])
@@ -142,11 +150,15 @@ class _ConfigView:
     def read_text(self, item: ConfigRef) -> str:
         return self.texts.get(item, "")
 
+    def read_applied(self, item: ConfigRef) -> str | None:
+        return self.applied.get(item)
+
     def template_text(self, item: ConfigRef) -> str:
         return self.templates.get(item, "")
 
     def write_text(self, item: ConfigRef, text: str) -> bool:
         self.written[item] = text
+        self.applied[item] = text
         return True
 
 
@@ -479,15 +491,23 @@ def test_source_config_reads_values_and_file_text() -> None:
     model = ConfigRef(section="demo", key="model")
     temperature = ConfigRef(section="demo", key="temperature")
     persona = ConfigRef(section="demo", key="persona")
+    empty = ConfigRef(section="demo", key="empty")
     missing = ConfigRef(section="demo", key="missing")
+    assert view.source == SourceCode("demo")
+    assert view.owner_id == "456"
+    assert view.data_dir == Path("data") / "demo"
     assert view.get(model, str) == "demo-model"
     assert view.get(temperature, float) == 0.7
     assert view.read_text(persona) == "当前正文"
     assert view.read_text(missing) == ""
+    assert view.read_applied(persona) == "上次生效"
+    assert view.read_applied(empty) == ""
+    assert view.read_applied(missing) is None
     assert view.template_text(persona) == "模板正文"
     assert view.template_text(missing) == ""
     assert view.write_text(persona, "新正文") is True
     assert config.written[persona] == "新正文"
+    assert view.read_applied(persona) == "新正文"
 
 
 def test_event_subscription_rejects_invalid_covers() -> None:
