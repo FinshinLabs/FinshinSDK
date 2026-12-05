@@ -26,8 +26,10 @@ from finshin_sdk.contracts import (
     FlagHelp,
     HandlerContext,
     InteractionPort,
+    PluginContract,
     PluginDeclaration,
     SectionHelp,
+    SourceDeclaration,
 )
 from finshin_sdk.domain import (
     BoundCommand,
@@ -170,7 +172,7 @@ def _declaration() -> PluginDeclaration:
 
 def test_step_flow_keeps_cards_per_person() -> None:
     """同一流程按主体身份串分开存卡"""
-    flow = StepFlow("grant-per-person", cancel_text="已取消", run=_keep)
+    flow = StepFlow(cancel_text="已取消", run=_keep)
     first, _ = _context(_event(user="456", text="下一步"))
     second, _ = _context(_event(user="789", text="下一步"))
     flow.hold(first, "卡1")
@@ -180,9 +182,19 @@ def test_step_flow_keeps_cards_per_person() -> None:
     assert flow.awaits(second) is False
 
 
+def test_step_flow_instances_keep_separate_cards() -> None:
+    """两只流程实例的卡互不相通"""
+    one = StepFlow(cancel_text="已取消", run=_keep)
+    two = StepFlow(cancel_text="已取消", run=_keep)
+    ctx, _ = _context(_event(user="456", text="下一步"))
+    one.hold(ctx, "卡1")
+    assert one.card(ctx) == "卡1"
+    assert two.card(ctx) is None
+
+
 def test_step_flow_new_card_overwrites_old() -> None:
     """同一人同一流程的新卡覆盖旧卡"""
-    flow = StepFlow("grant-overwrite", cancel_text="已取消", run=_keep)
+    flow = StepFlow(cancel_text="已取消", run=_keep)
     ctx, _ = _context(_event(user="456"))
     flow.hold(ctx, "旧卡")
     flow.hold(ctx, "新卡")
@@ -191,7 +203,7 @@ def test_step_flow_new_card_overwrites_old() -> None:
 
 def test_step_flow_awaits_skips_commands_and_format_errors() -> None:
     """命令与格式错误的消息不进分步"""
-    flow = StepFlow("grant-awaits", cancel_text="已取消", run=_keep)
+    flow = StepFlow(cancel_text="已取消", run=_keep)
     ctx, _ = _context(_event(user="456", text="下一步"))
     flow.hold(ctx, "卡")
     command_ctx, _ = _context(
@@ -211,7 +223,7 @@ def test_step_flow_awaits_skips_commands_and_format_errors() -> None:
 
 def test_step_flow_awaits_allows_media_only() -> None:
     """只有媒体的消息照常进分步"""
-    flow = StepFlow("grant-media", cancel_text="已取消", run=_keep)
+    flow = StepFlow(cancel_text="已取消", run=_keep)
     ctx, _ = _context(
         _event(user="456", media=(MediaEntryDTO(kind=ContentKind.PHOTO),))
     )
@@ -221,7 +233,7 @@ def test_step_flow_awaits_allows_media_only() -> None:
 
 def test_step_flow_stop_cancels_and_discards() -> None:
     """中止串回取消文案并销卡"""
-    flow = StepFlow("grant-stop", cancel_text="已取消", run=_keep)
+    flow = StepFlow(cancel_text="已取消", run=_keep)
     ctx, port = _context(_event(user="456", text=f" {StepInput.STOP} "))
     flow.hold(ctx, "卡")
     asyncio.run(flow.route(None, ctx))
@@ -231,7 +243,7 @@ def test_step_flow_stop_cancels_and_discards() -> None:
 
 def test_step_flow_route_keeps_card_when_run_returns_false() -> None:
     """回调交回假即留卡，无卡被调用时直接返回"""
-    flow = StepFlow("grant-route-keep", cancel_text="已取消", run=_keep)
+    flow = StepFlow(cancel_text="已取消", run=_keep)
     empty, empty_port = _context(_event(user="456", text="下一步"))
     asyncio.run(flow.route(None, empty))
     assert empty_port.sent == []
@@ -243,7 +255,7 @@ def test_step_flow_route_keeps_card_when_run_returns_false() -> None:
 
 def test_step_flow_route_discards_card_when_run_returns_true() -> None:
     """回调交回真即销卡"""
-    flow = StepFlow("grant-route-discard", cancel_text="已取消", run=_take)
+    flow = StepFlow(cancel_text="已取消", run=_take)
     ctx, _ = _context(_event(user="456", text="下一步"))
     flow.hold(ctx, "卡")
     asyncio.run(flow.route(None, ctx))
@@ -258,7 +270,7 @@ def test_step_flow_route_hands_original_context_and_text() -> None:
         seen.append((ctx, card, bound))
         return False
 
-    flow = StepFlow("grant-route-hand", cancel_text="已取消", run=capture)
+    flow = StepFlow(cancel_text="已取消", run=capture)
     media = (MediaEntryDTO(kind=ContentKind.PHOTO),)
     ctx, _ = _context(_event(user="456", text=" 目标 ", media=media))
     flow.hold(ctx, "卡")
@@ -269,7 +281,7 @@ def test_step_flow_route_hands_original_context_and_text() -> None:
 
 def test_handle_command_zero_args_holds_and_asks() -> None:
     """零个位置参数挂卡并提问"""
-    flow: StepFlow[str] = StepFlow("handle-zero", cancel_text="已取消", run=_take)
+    flow: StepFlow[str] = StepFlow(cancel_text="已取消", run=_take)
     ctx, port = _context(
         _event(command=CommandDTO(matched=True, head="take", pieces=()))
     )
@@ -284,7 +296,7 @@ def test_handle_command_zero_args_holds_and_asks() -> None:
 
 def test_handle_command_one_arg_binds_defaults_and_keeps_card() -> None:
     """一个参数调回调，开关取声明默认值，交回假即留卡"""
-    flow: StepFlow[str] = StepFlow("handle-one", cancel_text="已取消", run=_keep)
+    flow: StepFlow[str] = StepFlow(cancel_text="已取消", run=_keep)
     seen: list[BoundCommand] = []
 
     async def record(ctx: HandlerContext, card: str, bound: BoundCommand) -> bool:
@@ -306,7 +318,7 @@ def test_handle_command_one_arg_binds_defaults_and_keeps_card() -> None:
 
 def test_handle_command_binds_typed_flag_and_discards_card() -> None:
     """带值开关绑出整数，回调交回真即销卡"""
-    flow: StepFlow[str] = StepFlow("handle-flag", cancel_text="已取消", run=_take)
+    flow: StepFlow[str] = StepFlow(cancel_text="已取消", run=_take)
     seen: list[BoundCommand] = []
 
     async def record(ctx: HandlerContext, card: str, bound: BoundCommand) -> bool:
@@ -329,7 +341,7 @@ def test_handle_command_binds_typed_flag_and_discards_card() -> None:
 
 def test_handle_command_many_args_replies_usage() -> None:
     """位置参数多于一个只回用法，不动卡"""
-    flow: StepFlow[str] = StepFlow("handle-many", cancel_text="已取消", run=_take)
+    flow: StepFlow[str] = StepFlow(cancel_text="已取消", run=_take)
     ctx, port = _context(
         _event(command=CommandDTO(matched=True, head="take", pieces=("甲", "乙")))
     )
@@ -344,7 +356,7 @@ def test_handle_command_many_args_replies_usage() -> None:
 
 def test_handle_command_bind_failures_reply_usage_and_keep_card() -> None:
     """绑不进即回用法，已有的卡原样留着"""
-    flow: StepFlow[str] = StepFlow("handle-bind", cancel_text="已取消", run=_take)
+    flow: StepFlow[str] = StepFlow(cancel_text="已取消", run=_take)
     first, port = _context(_event(user="456"))
     flow.hold(first, "旧卡")
     for pieces in (("-x", "目标"), ("-n",), ("-n", "abc", "目标")):
@@ -366,7 +378,7 @@ def test_handle_command_bind_failures_reply_usage_and_keep_card() -> None:
 
 def test_handle_command_missing_command_raises() -> None:
     """声明里没有的命令按编程错误抛出"""
-    flow: StepFlow[str] = StepFlow("handle-missing", cancel_text="已取消", run=_take)
+    flow: StepFlow[str] = StepFlow(cancel_text="已取消", run=_take)
     ctx, _ = _context(_event())
     with pytest.raises(ValueError, match="声明里没有命令 missing"):
         asyncio.run(
@@ -446,9 +458,16 @@ def test_require_role_passes_owner_and_marks_role() -> None:
     assert getattr(guarded, PluginMark.COMMAND_ROLE) == CommandRole.OWNER
 
 
+class _MinimalPlugin(BasePlugin):
+    """交空契约的最小入口"""
+
+    def contract(self) -> PluginContract:
+        return PluginContract(source=SourceDeclaration(title="", sections=()))
+
+
 def test_base_plugin_accepts_injected_declaration() -> None:
     """插件实例可读宿主注入的声明"""
-    plugin = BasePlugin()
+    plugin = _MinimalPlugin()
     declaration = _declaration()
     plugin.declaration = declaration
     assert plugin.declaration is declaration

@@ -1,6 +1,6 @@
 """插件清单
 
-- 定义插件名称、导入路径、依赖与代码声明
+- 定义插件名称、导入路径、依赖、代码声明与内置标记
 """
 
 from dataclasses import dataclass
@@ -13,6 +13,7 @@ class PluginManifestDTO:
     """插件加载记录"""
 
     name: str
-    module: str
     deps: tuple[str, ...]
     declaration: PluginDeclaration
+    entry: str = ""
+    bundled: bool = False

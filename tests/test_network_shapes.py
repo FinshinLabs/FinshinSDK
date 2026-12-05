@@ -1,12 +1,12 @@
 """网络契约与下沉异常用例
 
-- 覆盖网络客户端协议三法的形状与默认超时
+- 覆盖网络客户端基类三法的形状与默认超时
 - 覆盖网络异常族与配置异常的槽位与继承
 """
 
 import inspect
 
-from finshin_sdk.contracts import NetworkClient
+from finshin_sdk.contracts import BaseClient
 from finshin_sdk.domain.config import ConfigPath
 from finshin_sdk.domain.ids import SourceCode
 from finshin_sdk.exceptions import (
@@ -28,17 +28,16 @@ def _config_path() -> ConfigPath:
 
 
 def test_network_client_exposes_three_requests() -> None:
-    """协议三法齐备，流式法交异步生成器，另两法交协程"""
-    assert inspect.iscoroutinefunction(NetworkClient.post_json)
-    assert not inspect.iscoroutinefunction(NetworkClient.stream_post)
-    assert inspect.iscoroutinefunction(NetworkClient.get_content)
+    """基类三法齐备，流式法交异步生成器，另两法交协程"""
+    assert inspect.iscoroutinefunction(BaseClient.post_json)
+    assert not inspect.iscoroutinefunction(BaseClient.stream_post)
+    assert inspect.iscoroutinefunction(BaseClient.get_content)
 
 
 def test_network_client_request_shapes() -> None:
     """三法参数齐备，默认超时两档一致"""
-    post = inspect.signature(NetworkClient.post_json).parameters
+    post = inspect.signature(BaseClient.post_json).parameters
     assert list(post) == [
-        "self",
         "base_url",
         "request_path",
         "headers",
@@ -48,9 +47,8 @@ def test_network_client_request_shapes() -> None:
     ]
     assert (post["timeout"].default, post["connect_timeout"].default) == (90.0, 10.0)
 
-    stream = inspect.signature(NetworkClient.stream_post).parameters
+    stream = inspect.signature(BaseClient.stream_post).parameters
     assert list(stream) == [
-        "self",
         "base_url",
         "request_path",
         "headers",
@@ -59,9 +57,8 @@ def test_network_client_request_shapes() -> None:
     ]
     assert stream["timeout"].default == 90.0
 
-    content = inspect.signature(NetworkClient.get_content).parameters
+    content = inspect.signature(BaseClient.get_content).parameters
     assert list(content) == [
-        "self",
         "method",
         "base_url",
         "request_path",

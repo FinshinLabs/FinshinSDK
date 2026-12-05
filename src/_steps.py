@@ -5,49 +5,45 @@
 """
 
 from collections.abc import Awaitable, Callable
-from typing import Generic, TypeVar, cast
+from typing import Generic, TypeVar
 
 from .contracts import HandlerContext, PluginDeclaration
 from .domain import BindFailure, BoundCommand, StepInput, bind_command
 
 CardT = TypeVar("CardT")
 
-# 键是流程名与主体身份串
-_CARDS: dict[tuple[str, str], object] = {}
-
 
 class StepFlow(Generic[CardT]):
     """分步输入流程
 
-    - 按流程名与主体身份串存一张卡，同一人同一流程的新卡覆盖旧卡
+    - 每个实例自带一张卡表，按主体身份串存卡，同一人的新卡覆盖旧卡
     - 卡只在进程内存里，不落盘、不设超时
     """
 
     def __init__(
         self,
-        name: str,
         *,
         cancel_text: str,
         run: Callable[[HandlerContext, CardT, BoundCommand], Awaitable[bool]],
     ) -> None:
-        self._name = name
+        self._cards: dict[str, CardT] = {}
         self._cancel_text = cancel_text
         self._run = run
 
-    def _key(self, ctx: HandlerContext) -> tuple[str, str]:
-        return (self._name, ctx.event.principal.dotted)
+    def _key(self, ctx: HandlerContext) -> str:
+        return ctx.event.principal.dotted
 
     def hold(self, ctx: HandlerContext, card: CardT) -> None:
         """存下本次流程的卡"""
-        _CARDS[self._key(ctx)] = card
+        self._cards[self._key(ctx)] = card
 
     def card(self, ctx: HandlerContext) -> CardT | None:
         """取本次流程的卡，没有即交 None"""
-        return cast("CardT | None", _CARDS.get(self._key(ctx)))
+        return self._cards.get(self._key(ctx))
 
     def discard(self, ctx: HandlerContext) -> None:
         """销掉本次流程的卡"""
-        _CARDS.pop(self._key(ctx), None)
+        self._cards.pop(self._key(ctx), None)
 
     def awaits(self, ctx: HandlerContext) -> bool:
         """判定这条消息是否轮到本流程接

@@ -8,10 +8,10 @@ from typing import Protocol
 from ..domain.ids import PrincipalKey, UserId
 
 
-class GrantRepository(Protocol):
-    """命令授权仓储
+class GrantAdmin(Protocol):
+    """授权名单写操作
 
-    - 由宿主装配时注入，插件只调不实现
+    - 只归随包 grant 插件经宿主注入取用，外部插件拿不到
     - 键为用户在本平台的 id
     """
 
@@ -41,6 +41,15 @@ class GrantRepository(Protocol):
         - 按授权先后升序
         """
         ...
+
+
+class GrantRepository(GrantAdmin, Protocol):
+    """命令授权仓储
+
+    - 由宿主装配时注入，插件只调不实现
+    - 在写操作之外多一条名单查询
+    - 键为用户在本平台的 id
+    """
 
     async def contains(self, user: UserId) -> bool:
         """判断用户是否持有未过期授权"""

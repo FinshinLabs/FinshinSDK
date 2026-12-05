@@ -3,12 +3,13 @@
 - 代发插件入口、配置来源、探测与时机订阅
 - 代发适配器入口、交互端口与处理上下文
 - 代发路由、动作、帮助与连通检查形状
-- 代发网络请求客户端协议
+- 代发网络请求客户端基类
 - 代发授权名单仓储协议
+- 代发随包插件专用注入件
 - 代发任务排队项与宿主队列协议
 """
 
-from ._access import GrantRepository as GrantRepository
+from ._access import GrantAdmin as GrantAdmin, GrantRepository as GrantRepository
 from ._adapter import (
     BaseAdapter as BaseAdapter,
     InteractionPort as InteractionPort,
@@ -17,10 +18,13 @@ from ._adapter import (
 )
 from ._assembly import (
     AdapterParts as AdapterParts,
+    CredentialField as CredentialField,
     CredentialSpec as CredentialSpec,
 )
+from ._bundled import BundledTools as BundledTools
 from ._capability import CapabilityCall as CapabilityCall
 from ._config import (
+    EFFECTIVE_PROXY_ITEM as EFFECTIVE_PROXY_ITEM,
     FieldCondition as FieldCondition,
     FieldSpec as FieldSpec,
     ProbeSpec as ProbeSpec,
@@ -31,7 +35,7 @@ from ._config import (
 )
 from ._context import HandlerContext as HandlerContext
 from ._manifest import PluginManifestDTO as PluginManifestDTO
-from ._network import NetworkClient as NetworkClient
+from ._network import BaseClient as BaseClient
 from ._plan import (
     ConfigValues as ConfigValues,
     ConnectionPlan as ConnectionPlan,

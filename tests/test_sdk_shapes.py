@@ -9,6 +9,7 @@
 - 覆盖适配器入口件
 - 覆盖插件运行期异常基类
 - 覆盖插件声明与帮助形状
+- 覆盖插件声明档位与分发字段默认值
 - 覆盖授权名单注入插座
 - 覆盖宿主成品路径与启用插件清单注入插座
 - 覆盖网络、任务队列与报错文案注入插座
@@ -25,35 +26,34 @@ import pytest
 
 from finshin_sdk import (
     ADAPTER_KIND,
+    BUNDLED_KIND,
     OWNER_PLACEHOLDER,
     PLUGIN_KIND,
     PROJECT_NAME_PATTERN,
-    HostPaths,
-    add_admin,
+    HostServices,
     bind_access,
     bind_describe,
+    bind_host_services,
     bind_network,
-    bind_paths,
-    bind_plugin_catalog,
     bind_task_queue,
     describe_error,
-    host_paths,
+    font_file,
     inject_owner,
     is_admin,
-    list_admins,
     network_client,
     owner_id,
     plugin_catalog,
-    remove_admin,
     task_queue,
 )
 from finshin_sdk.contracts import (
     AdapterParts,
     BaseAdapter,
+    BaseClient,
     BasePlugin,
     CapabilityCall,
     CommandHelp,
     ConnectionPlan,
+    CredentialField,
     CredentialSpec,
     EventSubscription,
     FieldSpec,
@@ -63,7 +63,6 @@ from finshin_sdk.contracts import (
     MessageRoute,
     Moment,
     MomentEvent,
-    NetworkClient,
     PlanVerdict,
     PluginContract,
     PluginDeclaration,
@@ -85,7 +84,10 @@ from finshin_sdk.domain import (
     PLUGIN_DECLARATION_FILE,
     ChatScope,
     ContentKind,
+    PluginClaim,
+    PluginPriority,
     TaskStatus,
+    is_priority_allowed,
     make_profile_key,
     platform_of_key,
 )
@@ -96,7 +98,6 @@ from finshin_sdk.domain.ids import (
     PlatformCode,
     PrincipalKey,
     ProfileKey,
-    SessionKey,
     SourceCode,
     UserId,
 )
@@ -230,10 +231,15 @@ def _declared_source(probes: tuple[ProbeSpec, ...] = ()) -> SourceDeclaration:
 
 def test_project_name_pattern_extracts_kind_and_short() -> None:
     """来源名取出种类与短名，非法名字不匹配"""
-    assert (ADAPTER_KIND, PLUGIN_KIND) == ("adapter", "plugin")
+    assert (ADAPTER_KIND, PLUGIN_KIND, BUNDLED_KIND) == (
+        "adapter",
+        "plugin",
+        "bundled",
+    )
     for name, expected in (
         ("finshin-adapter-tg", ("adapter", "tg")),
         ("finshin-plugin-ai", ("plugin", "ai")),
+        ("finshin-bundled-help", ("bundled", "help")),
     ):
         match = PROJECT_NAME_PATTERN.fullmatch(name)
         assert match is not None
@@ -322,6 +328,7 @@ def test_plugin_declaration_composes_assets_and_help() -> None:
     declaration = PluginDeclaration("示例", "说明", ("样例资源",), (section,))
     assert declaration.assets == ("样例资源",)
     assert declaration.help == (section,)
+    assert declaration.priority == PluginPriority.NORMAL
 
 
 def test_plugin_declaration_file_points_to_declaration_module() -> None:
@@ -329,12 +336,33 @@ def test_plugin_declaration_file_points_to_declaration_module() -> None:
     assert PLUGIN_DECLARATION_FILE == "declaration.py"
 
 
+def test_plugin_claim_defaults_to_external() -> None:
+    """抢占记录未标内置即按外部件"""
+    assert PluginClaim("demo").bundled is False
+
+
 def test_plugin_manifest_holds_declaration() -> None:
     """插件加载记录收代码声明"""
     declaration = PluginDeclaration(title="示例", summary="说明")
-    manifest = PluginManifestDTO("demo", "demo", (), declaration)
+    manifest = PluginManifestDTO("demo", (), declaration)
     assert manifest.declaration is declaration
     assert manifest.deps == ()
+
+
+def test_plugin_manifest_defaults_entry_and_bundled() -> None:
+    """加载记录的导入路径与内置标记都有空默认"""
+    declaration = PluginDeclaration(title="示例", summary="说明")
+    manifest = PluginManifestDTO("demo", (), declaration)
+    assert manifest.entry == ""
+    assert manifest.bundled is False
+
+
+def test_is_priority_allowed_only_bundled_may_skip_normal() -> None:
+    """外部件只许常规档，内置件非常规档也放行"""
+    assert is_priority_allowed(PluginPriority.NORMAL, bundled=False) is True
+    for priority in (PluginPriority.FIRST, PluginPriority.LAST):
+        assert is_priority_allowed(priority, bundled=False) is False
+        assert is_priority_allowed(priority, bundled=True) is True
 
 
 def test_probe_context_is_plain_data_with_source_and_proxy() -> None:
@@ -380,14 +408,21 @@ def test_handler_context_send_and_respond_quote_rules() -> None:
     asyncio.run(run())
 
 
+class _EmptyPlugin(BasePlugin):
+    """交空契约的最小入口"""
+
+    def contract(self) -> PluginContract:
+        return PluginContract(source=SourceDeclaration(title="", sections=()))
+
+
 def test_base_plugin_binds_config() -> None:
     """基类默认不接收配置，子类可保存宿主视图"""
     view = _ConfigView()
-    plugin = BasePlugin()
+    plugin = _EmptyPlugin()
     plugin.bind_config(view)
     assert vars(plugin) == {}
 
-    class ConfigPlugin(BasePlugin):
+    class ConfigPlugin(_EmptyPlugin):
         def __init__(self) -> None:
             self.view: SourceConfig | None = None
 
@@ -401,7 +436,7 @@ def test_base_plugin_binds_config() -> None:
 
 def test_plugin_contract_carries_all_capabilities() -> None:
     """插件契约可一并交路由、循环、动作与订阅，默认为空"""
-    default = BasePlugin().contract()
+    default = _EmptyPlugin().contract()
     assert default == PluginContract(source=SourceDeclaration(title="", sections=()))
 
     async def handler(*_args: object) -> None:
@@ -575,17 +610,15 @@ def test_adapter_parts_holds_source_and_runtime_factory() -> None:
     """适配器入口件只交来源、装配、预热与凭证"""
 
     def assemble(
-        _token: str, _proxy: str | None, _platform: PlatformCode
+        _view: object, _platform: PlatformCode, _media_dir: object
     ) -> BaseAdapter:
         return cast(BaseAdapter, None)
 
     source = SourceDeclaration(title="示例平台", sections=())
     credential = CredentialSpec(
-        label="凭证",
-        desc="",
-        invalid="认不出",
-        item=ConfigRef(section="credential", key="token"),
-        instance_code=lambda text, _platform: text,
+        section="credential",
+        fields=(CredentialField(key="token", label="凭证", desc="", invalid="认不出"),),
+        instance_code=lambda values, _platform: values.get("token", ""),
     )
     parts = AdapterParts(
         source=source,
@@ -642,51 +675,56 @@ def test_access_raises_until_host_binds(monkeypatch: pytest.MonkeyPatch) -> None
         asyncio.run(is_admin(UserId("1")))
 
 
-def test_access_bound_runs_owner_and_grant_calls() -> None:
-    """绑上假主人与假仓储后四法走通"""
+def test_access_bound_runs_owner_and_admin_calls() -> None:
+    """绑上假主人与假仓储后判定走通"""
     repo = _FakeGrants()
     bind_access(lambda: "456", repo)
 
     assert owner_id() == "456"
-    assert asyncio.run(add_admin(UserId("1"), PrincipalKey("tg.9.456"))) is True
-    assert asyncio.run(add_admin(UserId("1"), PrincipalKey("tg.9.456"))) is False
-    assert asyncio.run(is_admin(UserId("1"))) is True
-    assert asyncio.run(list_admins()) == (UserId("1"),)
-    assert asyncio.run(remove_admin(UserId("1"))) is True
     assert asyncio.run(is_admin(UserId("1"))) is False
+    asyncio.run(repo.grant(UserId("1"), PrincipalKey("tg.9.456")))
+    assert asyncio.run(is_admin(UserId("1"))) is True
 
 
-def test_host_paths_and_catalog_raise_until_host_binds(
+def test_font_file_and_catalog_raise_until_host_binds(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """没绑宿主成品路径与启用插件清单就调用当场抛"""
-    monkeypatch.setattr("finshin_sdk._paths._bound", None)
+    """没绑字体路径与启用插件清单就调用当场抛"""
+    monkeypatch.setattr("finshin_sdk._font._font", None)
     monkeypatch.setattr("finshin_sdk._catalog._fetch", None)
 
-    with pytest.raises(RuntimeError, match="路径件还没绑上实现"):
-        host_paths()
+    with pytest.raises(RuntimeError, match="字体路径还没绑上实现"):
+        font_file()
     with pytest.raises(RuntimeError, match="清单件还没绑上实现"):
         plugin_catalog()
 
 
-def test_host_paths_and_catalog_return_bound_values(
+def test_host_services_bind_every_socket(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """绑上宿主成品路径与启用插件清单取值函数后取回绑进去的值与函数结果"""
-    monkeypatch.setattr("finshin_sdk._paths._bound", None)
+    """整包注入件一次绑齐，字体与清单各取回绑进去的值与函数结果"""
+    monkeypatch.setattr("finshin_sdk._font._font", None)
     monkeypatch.setattr("finshin_sdk._catalog._fetch", None)
-    paths = HostPaths(
-        help_image=Path("help.png"),
-        help_digest=Path("help.digest"),
+    manifest = PluginManifestDTO("demo", (), PluginDeclaration("示例", "说明"))
+    services = HostServices(
+        logger=lambda *_: None,
+        owner_of=lambda: "456",
+        grants=_FakeGrants(),
+        catalog=lambda: [manifest],
+        network=cast(BaseClient, _FakeNetwork()),
+        task_queue=_FakeQueue(),
+        describe=lambda exc: f"文案:{type(exc).__name__}",
+        on_link_failure=lambda *_: None,
+        on_link_recovery=lambda: None,
         font_file=Path("font.ttf"),
     )
-    manifest = PluginManifestDTO("demo", "demo", (), PluginDeclaration("示例", "说明"))
 
-    bind_paths(paths)
-    bind_plugin_catalog(lambda: [manifest])
+    bind_host_services(services)
 
-    assert host_paths() == paths
+    assert font_file() == Path("font.ttf")
     assert plugin_catalog() == [manifest]
+    assert owner_id() == "456"
+    assert describe_error(RuntimeError("x")) == "文案:RuntimeError"
 
 
 class _FakeNetwork:
@@ -735,16 +773,16 @@ class _FakeQueue:
     async def enqueue(self, item: TaskItem) -> None:
         self.items.append(item)
 
-    def size(self, container_key: SessionKey) -> int:
+    def size(self, serial_key: str) -> int:
         return len(self.items)
 
     async def release(self) -> None:
         self.released = True
 
-    async def pending_items(self) -> tuple[TaskDTO, ...]:
+    async def pending_items(self, short: str) -> tuple[TaskDTO, ...]:
         return ()
 
-    async def fail_dead(self) -> int:
+    async def fail_dead(self, short: str) -> int:
         return 3
 
 
@@ -773,7 +811,7 @@ def test_public_sockets_return_bound_values(
     monkeypatch.setattr("finshin_sdk._describe._describe", None)
     network = _FakeNetwork()
     queue = _FakeQueue()
-    bind_network(cast(NetworkClient, network))
+    bind_network(cast(BaseClient, network))
     bind_task_queue(queue)
     bind_describe(lambda exc: f"文案:{type(exc).__name__}")
 
@@ -781,9 +819,9 @@ def test_public_sockets_return_bound_values(
     assert asyncio.run(network_client().post_json()) == {"ok": True}
     assert task_queue() is queue
     assert asyncio.run(task_queue().enqueue(_task_item())) is None
-    assert task_queue().size(SessionKey("tg.g1")) == 1
-    assert asyncio.run(task_queue().pending_items()) == ()
-    assert asyncio.run(task_queue().fail_dead()) == 3
+    assert task_queue().size("tg.g1.demo.chat") == 1
+    assert asyncio.run(task_queue().pending_items("demo")) == ()
+    assert asyncio.run(task_queue().fail_dead("demo")) == 3
     assert asyncio.run(task_queue().release()) is None
     assert queue.released is True
     assert describe_error(ValueError("x")) == "文案:ValueError"
@@ -792,24 +830,20 @@ def test_public_sockets_return_bound_values(
 def _task_item() -> TaskItem:
     """一条固定排队项"""
     return TaskItem(
-        container_key=SessionKey("tg.g1"),
         principal_key=PrincipalKey("tg.g1.456"),
         kind="demo.chat",
         ctx=cast(HandlerContext, object()),
     )
 
 
-def test_task_item_fields_and_defaults() -> None:
-    """排队项五字段齐备，到达序号默认零"""
+def test_task_item_fields() -> None:
+    """排队项三字段齐备"""
     item = _task_item()
     assert [field.name for field in fields(item)] == [
-        "container_key",
         "principal_key",
         "kind",
         "ctx",
-        "sequence",
     ]
-    assert item.sequence == 0
 
 
 def test_task_queue_exposes_five_methods() -> None:
@@ -822,8 +856,13 @@ def test_task_queue_exposes_five_methods() -> None:
     assert list(inspect.signature(TaskQueue.enqueue).parameters) == ["self", "item"]
     assert list(inspect.signature(TaskQueue.size).parameters) == [
         "self",
-        "container_key",
+        "serial_key",
     ]
+    assert list(inspect.signature(TaskQueue.pending_items).parameters) == [
+        "self",
+        "short",
+    ]
+    assert list(inspect.signature(TaskQueue.fail_dead).parameters) == ["self", "short"]
 
 
 def test_inject_owner_replaces_only_with_owner() -> None:

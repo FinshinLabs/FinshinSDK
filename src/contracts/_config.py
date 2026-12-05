@@ -11,6 +11,9 @@ from ._plan import ConnectionPlan, ProbeContext
 
 _T = TypeVar("_T")
 
+# 宿主解析出的生效代理项，凭证段与本项由宿主视图特判，不在来源段表里
+EFFECTIVE_PROXY_ITEM = ConfigRef("runtime", "effective_proxy")
+
 
 def covers_hit(
     covers: tuple[ConfigRef, ...], changed: frozenset[ConfigRef] | set[ConfigRef]

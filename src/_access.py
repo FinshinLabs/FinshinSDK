@@ -1,12 +1,13 @@
-"""授权公开件
+"""授权件
 
-- 主人身份与授权名单的实现由宿主绑定，没绑上就调用当场抛错
+- 主人身份与授权名单判定的实现由宿主绑定，没绑上就调用当场抛错
+- 门面只代发判定与绑定，授权写操作经随包注入件下发，不进插件公开能力
 """
 
 from collections.abc import Callable
 
 from .contracts import GrantRepository
-from .domain.ids import PrincipalKey, UserId
+from .domain.ids import UserId
 
 _UNBOUND = "授权件还没绑上实现"
 
@@ -33,30 +34,3 @@ async def is_admin(user: UserId) -> bool:
     if _grants is None:
         raise RuntimeError(_UNBOUND)
     return await _grants.contains(user)
-
-
-async def add_admin(user: UserId, granted_by: PrincipalKey) -> bool:
-    """授权用户
-
-    - 返回是否新增，已在名单里保持原值
-    """
-    if _grants is None:
-        raise RuntimeError(_UNBOUND)
-    return await _grants.grant(user, granted_by)
-
-
-async def remove_admin(user: UserId) -> bool:
-    """撤销授权
-
-    - 返回撤销前名单里有没有
-    """
-    if _grants is None:
-        raise RuntimeError(_UNBOUND)
-    return await _grants.revoke(user)
-
-
-async def list_admins() -> tuple[UserId, ...]:
-    """列出未到期的授权"""
-    if _grants is None:
-        raise RuntimeError(_UNBOUND)
-    return await _grants.list_active()

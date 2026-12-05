@@ -4,13 +4,15 @@
 - 定义插件声明与帮助形状
 """
 
+from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import dataclass
 from enum import StrEnum, auto
 from typing import Any
 
-from ..domain import CommandRole, FlagValue
+from ..domain import CommandRole, FlagValue, PluginPriority
 from ..domain.config import ConfigRef
+from ._bundled import BundledTools
 from ._capability import CapabilityCall
 from ._config import SourceConfig, SourceDeclaration
 
@@ -109,21 +111,37 @@ class PluginContract:
                 raise ValueError("订阅 covers 必须逐项出现在来源声明的字段里")
 
 
-class BasePlugin:
+_BUNDLED_UNBOUND = "随包注入件还没绑上，外部插件拿不到"
+
+
+class BasePlugin(ABC):
     """插件入口基类
 
     - declaration 由宿主实例化后注入
+    - 入口必须自己交 contract()
+    - 随包注入件只对本体随包插件在装配前绑定
     """
 
     declaration: "PluginDeclaration"
+    _bundled_tools: BundledTools | None = None
 
     def bind_config(self, view: SourceConfig) -> None:
         """接收当前来源的配置视图"""
         return None
 
+    def bind_bundled_tools(self, tools: BundledTools) -> None:
+        """接收宿主交给随包插件的注入件"""
+        self._bundled_tools = tools
+
+    def bundled_tools(self) -> BundledTools:
+        """取随包注入件，没绑上即抛错"""
+        if self._bundled_tools is None:
+            raise RuntimeError(_BUNDLED_UNBOUND)
+        return self._bundled_tools
+
+    @abstractmethod
     def contract(self) -> PluginContract:
         """插件能力与配置来源声明"""
-        return PluginContract(source=SourceDeclaration(title="", sections=()))
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,9 +191,10 @@ class SectionHelp:
 
 @dataclass(frozen=True, slots=True)
 class PluginDeclaration:
-    """插件标题、说明、资源与帮助声明"""
+    """插件标题、说明、资源、帮助与加载档位"""
 
     title: str
     summary: str
     assets: tuple[str, ...] = ()
     help: tuple[SectionHelp, ...] = ()
+    priority: PluginPriority = PluginPriority.NORMAL

@@ -15,10 +15,10 @@ def write_text_atomic(target: Path, text: str) -> None:
 
     - 按 UTF-8 编码后走字节版
     """
-    write_bytes_atomic(target, text.encode("utf-8"))
+    _write_bytes_atomic(target, text.encode("utf-8"))
 
 
-def write_bytes_atomic(target: Path, data: bytes) -> None:
+def _write_bytes_atomic(target: Path, data: bytes) -> None:
     """原子写入字节
 
     - 临时件与目标同目录，落盘先 fsync 再改名

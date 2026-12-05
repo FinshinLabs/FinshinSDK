@@ -18,6 +18,11 @@
   - `MomentEvent` 只带时机与平台能力，`EventSubscription(moment, covers, run)` 按配置项交集接收变化。
   - 启停两时机无条件运行且覆盖项为空元组，插件构造时校验覆盖项属于来源声明字段。
   - `PlatformAssembly.platform_moments` 删除，时机订阅改由插件交。
+- **适配器装配与凭证面收口**：
+  - `AdapterParts` 只留 `source`、`assemble`、`engine_preload` 与 `credential`，`title`、`sections`、`plan_for` 删除。
+  - `assemble(view, platform, media_dir)` 改吃配置视图，宿主不再手塞 token 与代理。
+  - `CredentialSpec` 由单 `item` 改为 `section` 与 `fields: tuple[CredentialField, ...]`，每格交 `CredentialField(key, label, desc, invalid)`。
+  - `instance_code` 改收「键名→值」表。
 - **外发方法合一**：
   - `reply` 与 `answer` 删除，改由 `send(content, *, quote=False)` 按 `quote` 决定是否引用。
   - `respond(content)` 在群聊自动引用，其余直接发。
@@ -31,6 +36,11 @@
   - `FieldSpec.template` 非空即文件型项，支持读当前正文、读上次生效正文（`read_applied`）、读模板与写正文。
   - 新增只读项 `EFFECTIVE_PROXY_ITEM`，空串即直连。
 - **覆盖项判定**：新增 `covers_hit(covers, changed)` 按配置项交集判命中，`ConnectionPlanSpec.covers` 用 `ConfigRef` 指回配置项。
+- **网络插座与异常族**：
+  - 根门面新增 `bind_network` 与 `network_client`，`contracts` 新增 `BaseClient`（`post_json`、`stream_post`、`get_content`）。
+  - `exceptions` 新增 `NetworkError` 及 `RequestTimeoutError`、`ConnectionFailedError`、`HTTPStatusError`、`HTTPBodyError` 四子类。
+  - `HTTPStatusError` 的原因文案由抛出方经 `cause` 注入。
+  - 另新增 `ConfigError`、`ConfigPathMissingError` 与 `ConfigAttrError`。
 - **授权名单注入插座**：
   - 根门面新增 `bind_access`、`owner_id` 与 `is_admin`。
   - `contracts` 新增 `GrantAdmin` 与 `GrantRepository` 协议，实现由宿主装配时注入。
@@ -38,6 +48,9 @@
 - **任务队列注入插座**：
   - 根门面新增 `bind_task_queue` 与 `task_queue`，`contracts` 新增 `TaskItem` 与 `TaskQueue` 协议（入队、查长度、释放、未完成清单与判死）。
   - `TaskItem` 去 `container_key`，串行键按 `f"{principal_key}.{kind}"` 现拼，`TaskQueue.size` 收串行键。
+- **其余注入插座**：
+  - 根门面新增 `bind_describe`、`describe_error`、`font_file`、`bind_plugin_catalog` 与 `plugin_catalog`。
+  - 新增 `OWNER_PLACEHOLDER` 与 `inject_owner`，主人为空时正文原样交出。
 - **命令匹配与权限守卫**：根门面新增 `CommandMatch`、`role_of` 与 `require_role`，守卫只收档位，拒绝文案统一由接口包提供。
 - **分步输入**：
   - 根门面新增 `StepFlow` 与 `handle_command`，按命令声明绑定输入。

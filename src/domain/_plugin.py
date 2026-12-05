@@ -1,7 +1,8 @@
 """插件装载词表
 
-- 定义插件声明文件名与对象记号
+- 定义声明文件名与对象记号
 - 定义命令名抢占判定的记录与结果形状
+- 定义声明档位的准入判定
 """
 
 from dataclasses import dataclass
@@ -19,15 +20,22 @@ class PluginPriority(IntEnum):
     LAST = 50  # 最后档
 
 
+def is_priority_allowed(priority: PluginPriority, *, bundled: bool) -> bool:
+    """非内置件只许常规档，内置件三档皆可"""
+    return bundled or priority == PluginPriority.NORMAL
+
+
 @dataclass(frozen=True, slots=True)
 class PluginClaim:
     """命令名抢占判定的一条插件记录
 
     - 命令名项是本插件帮助声明的，没声明即空
+    - bundled 标记内置件，未给即按外部件
     """
 
     name: str
     commands: tuple[str, ...] = ()
+    bundled: bool = False
 
 
 @dataclass(frozen=True, slots=True)

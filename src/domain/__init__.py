@@ -29,6 +29,7 @@ from ._plugin import (
     PluginClaim as PluginClaim,
     PluginMark as PluginMark,
     PluginPriority as PluginPriority,
+    is_priority_allowed as is_priority_allowed,
 )
 from ._role import (
     ChatRole as ChatRole,
