@@ -426,8 +426,8 @@ def test_role_of_reads_three_levels() -> None:
     assert asyncio.run(role_of(member)) is CommandRole.MEMBER
 
 
-def test_require_role_blocks_member_with_given_text() -> None:
-    """档位不够回传入文案，不进处理函数"""
+def test_require_role_blocks_member_with_denied_text() -> None:
+    """档位不够回统一文案，不进处理函数"""
     bind_access(lambda: "456", _FakeGrants())
     bind_logger(lambda *_: None)
     called: list[HandlerContext] = []
@@ -435,7 +435,7 @@ def test_require_role_blocks_member_with_given_text() -> None:
     async def handler(platform_raw: object, ctx: HandlerContext) -> None:
         called.append(ctx)
 
-    guarded = require_role(CommandRole.OWNER, "没有权限使用该命令")(handler)
+    guarded = require_role(CommandRole.OWNER)(handler)
     ctx, port = _context(_event(user="999"))
     asyncio.run(_drive(guarded(None, ctx=ctx)))
     assert called == []
@@ -450,7 +450,7 @@ def test_require_role_passes_owner_and_marks_role() -> None:
     async def handler(platform_raw: object, ctx: HandlerContext) -> None:
         called.append(ctx)
 
-    guarded = require_role(CommandRole.OWNER, "没有权限使用该命令")(handler)
+    guarded = require_role(CommandRole.OWNER)(handler)
     ctx, port = _context(_event(user="456"))
     asyncio.run(_drive(guarded(None, ctx=ctx)))
     assert called == [ctx]

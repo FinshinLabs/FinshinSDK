@@ -10,6 +10,7 @@ from functools import wraps
 from typing import ParamSpec, cast
 
 from ._access import is_admin, owner_id
+from ._command_text import NO_PERMISSION
 from ._log import LogLevel, log
 from .contracts import HandlerContext
 from .domain import CommandFlag, CommandRole, PluginMark
@@ -60,11 +61,11 @@ async def role_of(principal: PrincipalDTO) -> CommandRole:
 
 
 def require_role(
-    limit: CommandRole, denied_text: str
+    limit: CommandRole,
 ) -> Callable[[Callable[_P, Awaitable[None]]], Callable[_P, Awaitable[None]]]:
     """权限守卫装饰器
 
-    - 档位低于要求的直接答传入的拒绝文案，不进处理函数
+    - 档位低于要求的直接答接口包统一文案，不进处理函数
     - 档位记在守卫函数上
     """
 
@@ -80,7 +81,7 @@ def require_role(
                     LogLevel.INFO,
                     f"{ctx.event.principal.dotted} 无权执行命令",
                 )
-                await ctx.respond(denied_text)
+                await ctx.respond(NO_PERMISSION)
                 return
             await func(*args, **kwargs)
 
