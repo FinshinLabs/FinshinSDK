@@ -15,6 +15,7 @@ from ..domain.config import ConfigRef
 from ._bundled import BundledTools
 from ._capability import CapabilityCall
 from ._config import SourceConfig, SourceDeclaration
+from ._tool import ToolSpec
 
 BackgroundLoop = Callable[[], Coroutine[Any, Any, None]]
 RouteMatcher = Callable[..., Awaitable[bool]]
@@ -191,10 +192,14 @@ class SectionHelp:
 
 @dataclass(frozen=True, slots=True)
 class PluginDeclaration:
-    """插件标题、说明、资源、帮助与加载档位"""
+    """插件标题、说明、资源、下载件、帮助与加载档位
+
+    - tools 是启动结算时要下载落位的独立工具件，与 assets 的两段式模块资源并列
+    """
 
     title: str
     summary: str
     assets: tuple[str, ...] = ()
+    tools: tuple[ToolSpec, ...] = ()
     help: tuple[SectionHelp, ...] = ()
     priority: PluginPriority = PluginPriority.NORMAL

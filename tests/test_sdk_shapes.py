@@ -9,6 +9,7 @@
 - 覆盖适配器入口件
 - 覆盖插件运行期异常基类
 - 覆盖插件声明与帮助形状
+- 覆盖插件声明下载件形状
 - 覆盖插件声明档位与分发字段默认值
 - 覆盖授权名单注入插座
 - 覆盖宿主成品路径与启用插件清单注入插座
@@ -53,6 +54,7 @@ from finshin_sdk.contracts import (
     CapabilityCall,
     CommandHelp,
     ConnectionPlan,
+    ConnectionPlanSpec,
     CredentialField,
     CredentialSpec,
     EventSubscription,
@@ -63,13 +65,12 @@ from finshin_sdk.contracts import (
     MessageRoute,
     Moment,
     MomentEvent,
+    PlanContext,
+    PlanRow,
     PlanVerdict,
     PluginContract,
     PluginDeclaration,
     PluginManifestDTO,
-    ProbeContext,
-    ProbeRow,
-    ProbeSpec,
     QueuedAction,
     RowStatus,
     SectionHelp,
@@ -78,6 +79,7 @@ from finshin_sdk.contracts import (
     SourceDeclaration,
     TaskItem,
     TaskQueue,
+    ToolSpec,
     covers_hit,
 )
 from finshin_sdk.domain import (
@@ -210,7 +212,9 @@ def _field(section: str, key: str, *, template: str = "") -> FieldSpec:
     )
 
 
-def _declared_source(probes: tuple[ProbeSpec, ...] = ()) -> SourceDeclaration:
+def _declared_source(
+    plan_specs: tuple[ConnectionPlanSpec, ...] = (),
+) -> SourceDeclaration:
     return SourceDeclaration(
         title="示例",
         sections=(
@@ -225,7 +229,7 @@ def _declared_source(probes: tuple[ProbeSpec, ...] = ()) -> SourceDeclaration:
                 fields=(_field("persona", "text", template="persona.md"),),
             ),
         ),
-        probes=probes,
+        plan_specs=plan_specs,
     )
 
 
@@ -310,7 +314,7 @@ def test_media_entry_defaults_to_empty_references() -> None:
 def test_row_status_has_four_values() -> None:
     """进度行状态四值齐备，新行默认待跑"""
     assert {item.value for item in RowStatus} == {"pending", "ok", "fail", "skip"}
-    assert ProbeRow(row_id="r1", title="直连").status is RowStatus.PENDING
+    assert PlanRow(row_id="r1", title="直连").status is RowStatus.PENDING
 
 
 def test_plugin_error_subclasses_bot_error() -> None:
@@ -325,10 +329,29 @@ def test_plugin_declaration_composes_assets_and_help() -> None:
     assert empty.help == ()
     command = CommandHelp("demo", "示例命令", (FlagHelp("-n", "次数"),))
     section = SectionHelp(section="示例", commands=(command,))
-    declaration = PluginDeclaration("示例", "说明", ("样例资源",), (section,))
+    declaration = PluginDeclaration(
+        title="示例", summary="说明", assets=("样例资源",), help=(section,)
+    )
     assert declaration.assets == ("样例资源",)
     assert declaration.help == (section,)
     assert declaration.priority == PluginPriority.NORMAL
+
+
+def test_plugin_declaration_carries_tool_specs() -> None:
+    """插件声明可交下载件，默认元组为空"""
+    empty = PluginDeclaration(title="示例", summary="说明")
+    assert empty.tools == ()
+
+    spec = ToolSpec(
+        name="ffmpeg",
+        url="https://example.com/ffmpeg.zip",
+        sha256="3f9a2c1e4b7d6a5c8e0f1b2d3c4a5e6f7b8c9d0a1e2f3b4c5d6e7f8a9b0c1d2e",
+        archive="zip",
+        member="bin/ffmpeg",
+        exe="ffmpeg",
+    )
+    declaration = PluginDeclaration(title="示例", summary="说明", tools=(spec,))
+    assert declaration.tools == (spec,)
 
 
 def test_plugin_declaration_file_points_to_declaration_module() -> None:
@@ -365,11 +388,11 @@ def test_is_priority_allowed_only_bundled_may_skip_normal() -> None:
         assert is_priority_allowed(priority, bundled=True) is True
 
 
-def test_probe_context_is_plain_data_with_source_and_proxy() -> None:
-    """探测输入收来源当前值、身份码、凭证与系统代理"""
+def test_plan_context_is_plain_data_with_source_and_proxy() -> None:
+    """检查输入收来源当前值、身份码、凭证与系统代理"""
     values = {"model": {"api_key": "sk-1"}}
     source = SourceCode("adapter.tg")
-    context = ProbeContext(
+    context = PlanContext(
         values,
         source,
         credential="token",
@@ -498,7 +521,7 @@ def test_moment_event_and_subscription_shapes() -> None:
 def test_probe_spec_requires_covers_and_source_declaration_keeps_order() -> None:
     """探测件必交覆盖项，来源声明按给出顺序保存多条探测件"""
 
-    def run(_context: ProbeContext) -> ConnectionPlan:
+    def run(_context: PlanContext) -> ConnectionPlan:
         return ConnectionPlan(
             rows=(),
             channels=(),
@@ -507,16 +530,16 @@ def test_probe_spec_requires_covers_and_source_declaration_keeps_order() -> None
         )
 
     covers = (ConfigRef(section="model", key="api_key"),)
-    probe = ProbeSpec(run=run, covers=covers)
+    probe = ConnectionPlanSpec(run=run, covers=covers)
     source = _declared_source((probe,))
-    assert source.probes == (probe,)
+    assert source.plan_specs == (probe,)
     assert probe.covers == covers
     with pytest.raises(TypeError):
-        ProbeSpec(run=run)  # type: ignore[call-arg]
-    second = ProbeSpec(run=run, covers=())
+        ConnectionPlanSpec(run=run)  # type: ignore[call-arg]
+    second = ConnectionPlanSpec(run=run, covers=())
     ordered = _declared_source((probe, second))
-    assert ordered.probes == (probe, second)
-    assert _declared_source().probes == ()
+    assert ordered.plan_specs == (probe, second)
+    assert _declared_source().plan_specs == ()
 
 
 def test_source_config_reads_values_and_file_text() -> None:
@@ -582,7 +605,7 @@ def test_plugin_contract_rejects_undeclared_subscription_cover() -> None:
 def test_source_declaration_rejects_undeclared_probe_cover() -> None:
     """探针覆盖项必须出现在自身来源声明里"""
 
-    def run(_context: ProbeContext) -> ConnectionPlan:
+    def run(_context: PlanContext) -> ConnectionPlan:
         return ConnectionPlan(
             rows=(),
             channels=(),
@@ -590,7 +613,7 @@ def test_source_declaration_rejects_undeclared_probe_cover() -> None:
             finish=lambda _outcome: PlanVerdict(),
         )
 
-    probe = ProbeSpec(
+    probe = ConnectionPlanSpec(
         run=run,
         covers=(ConfigRef(section="model", key="missing"),),
     )

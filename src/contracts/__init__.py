@@ -24,10 +24,10 @@ from ._assembly import (
 from ._bundled import BundledTools as BundledTools
 from ._capability import CapabilityCall as CapabilityCall
 from ._config import (
+    ConnectionPlanSpec as ConnectionPlanSpec,
     EFFECTIVE_PROXY_ITEM as EFFECTIVE_PROXY_ITEM,
     FieldCondition as FieldCondition,
     FieldSpec as FieldSpec,
-    ProbeSpec as ProbeSpec,
     SectionSpec as SectionSpec,
     SourceConfig as SourceConfig,
     SourceDeclaration as SourceDeclaration,
@@ -40,12 +40,12 @@ from ._plan import (
     ConfigValues as ConfigValues,
     ConnectionPlan as ConnectionPlan,
     FieldErrors as FieldErrors,
+    PlanContext as PlanContext,
+    PlanRow as PlanRow,
     PlanVerdict as PlanVerdict,
     ProbeChannel as ProbeChannel,
-    ProbeContext as ProbeContext,
     ProbeOutcome as ProbeOutcome,
     ProbeResult as ProbeResult,
-    ProbeRow as ProbeRow,
     RowStatus as RowStatus,
 )
 from ._plugin import (
@@ -66,3 +66,4 @@ from ._plugin import (
     SectionHelp as SectionHelp,
 )
 from ._task import TaskItem as TaskItem, TaskQueue as TaskQueue
+from ._tool import ToolSpec as ToolSpec

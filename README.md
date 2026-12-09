@@ -22,7 +22,7 @@ python -m pytest devtools/tests/test_public_pieces.py devtools/tests/test_comman
 
 ## 对外边界与规范
 
-插件与适配器从 `finshin_sdk.contracts` 取契约。配置值类型与身份码仍从 `finshin_sdk.domain.config`、`finshin_sdk.domain.ids` 取。`ProbeContext` 收来源当前值、来源身份码、凭证与宿主交来的系统代理。适配器按来源自己的代理配置项与宿主交来的系统代理排路，不新增探测方法。
+插件与适配器从 `finshin_sdk.contracts` 取契约。配置值类型与身份码仍从 `finshin_sdk.domain.config`、`finshin_sdk.domain.ids` 取。`PlanContext` 收来源当前值、来源身份码、凭证与宿主交来的系统代理。适配器按来源自己的代理配置项与宿主交来的系统代理排路，不新增探测方法。
 
 ```python
 from finshin_sdk.contracts import BasePlugin, PluginContract, SourceDeclaration

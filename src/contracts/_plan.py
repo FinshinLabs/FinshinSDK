@@ -15,8 +15,8 @@ FieldErrors = dict[ConfigPath, str]
 
 
 @dataclass(frozen=True, slots=True)
-class ProbeContext:
-    """一次探测的输入
+class PlanContext:
+    """一次检查的输入
 
     - data 是来源各段当前值，按段名取
     - source 是宿主交来的来源身份码
@@ -75,7 +75,7 @@ class ProbeChannel:
 
 
 @dataclass(frozen=True, slots=True)
-class ProbeRow:
+class PlanRow:
     """进度表的一行"""
 
     row_id: str
@@ -125,7 +125,7 @@ class ConnectionPlan:
     - finish 收一轮结果，交回字段错误与结论句
     """
 
-    rows: tuple[ProbeRow, ...]
+    rows: tuple[PlanRow, ...]
     channels: tuple[ProbeChannel, ...]
     reuse_key: object
     finish: Callable[[ProbeOutcome], PlanVerdict]

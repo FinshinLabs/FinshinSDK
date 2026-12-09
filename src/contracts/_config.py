@@ -7,7 +7,7 @@ from typing import Protocol, TypeVar
 
 from ..domain.config import ConfigRef, ConfigValue
 from ..domain.ids import SourceCode
-from ._plan import ConnectionPlan, ProbeContext
+from ._plan import ConnectionPlan, PlanContext
 
 _T = TypeVar("_T")
 
@@ -120,14 +120,14 @@ class SourceConfig(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
-class ProbeSpec:
+class ConnectionPlanSpec:
     """来源交出的一轮探测计划
 
-    - run 收 ProbeContext 造出 ConnectionPlan，不直接打网络
+    - run 不直接打网络
     - covers 是本轮计划覆盖的配置项
     """
 
-    run: Callable[[ProbeContext], ConnectionPlan]
+    run: Callable[[PlanContext], ConnectionPlan]
     covers: tuple[ConfigRef, ...]
 
 
@@ -137,14 +137,14 @@ class SourceDeclaration:
 
     - 标题定面板左列那一行，段组顺序即该来源的页签顺序
     - 来源归属哪一类、身份码是什么由本体定，声明本身不写
-    - 探针从 ProbeContext.source 取这个身份码
-    - probes 空元组即不探测，多条按声明顺序保存
+    - 计划从 PlanContext.source 取这个身份码
+    - plan_specs 空元组即不探测，多条按声明顺序保存
     - 宿主只跑 covers 命中的计划
     """
 
     title: str
     sections: tuple[SectionSpec, ...]
-    probes: tuple[ProbeSpec, ...] = ()
+    plan_specs: tuple[ConnectionPlanSpec, ...] = ()
 
     def __post_init__(self) -> None:
         declared = {
@@ -152,6 +152,6 @@ class SourceDeclaration:
             for section in self.sections
             for field in section.fields
         }
-        for probe in self.probes:
+        for probe in self.plan_specs:
             if any(item not in declared for item in probe.covers):
                 raise ValueError("探针 covers 必须逐项出现在来源声明的字段里")

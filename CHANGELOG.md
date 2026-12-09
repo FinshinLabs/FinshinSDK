@@ -8,6 +8,13 @@
 
 ### ⚠️ Breaking Changes
 
+- **公开面改名与契约入口**：
+  - `AdapterManifestDTO.requires_sdk` 改 `sdk_requires`。
+  - `CommandTaken.owner` 改 `claimant`。
+  - `CredentialSpec.identity` 改 `instance_code`。
+  - `ProbeRow` 改 `PlanRow`。
+  - 插件与适配器改从 `finshin_sdk.contracts` 取契约，`PluginManifestDTO` 与 `RouterBuilder` 同迁。
+  - `finshin_sdk`、`finshin_sdk.domain`、`finshin_sdk.domain.config` 与 `finshin_sdk.dto` 撤掉同名代发。
 - **探测计划支持多条**：
   - `SourceDeclaration` 删除 `probe` 与 `probe_label`，改为 `plan_specs` 按顺序保存多条 `ConnectionPlanSpec(run, covers)`。
   - 宿主保存配置时只跑 `covers` 命中项，覆盖项须属于来源声明字段。
