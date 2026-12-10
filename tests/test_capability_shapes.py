@@ -1,7 +1,8 @@
-"""发言帧与文本原子写用例
+"""发言帧、文本原子写与媒体缓存用例
 
 - 覆盖发言帧拼装与显示名遮名
 - 覆盖文本原子写落盘与覆盖
+- 覆盖媒体缓存分段落盘、同名只落一次与临时件清理
 """
 
 from pathlib import Path
@@ -13,6 +14,7 @@ from finshin_sdk import (
     media_mark,
     quote_block,
     speaker_mark,
+    write_media_cache,
     write_text_atomic,
 )
 from finshin_sdk.domain import ContentKind
@@ -57,3 +59,17 @@ def test_atomic_write_replaces_existing_text(tmp_path: Path) -> None:
     write_text_atomic(target, "新")
     assert target.read_text(encoding="utf-8") == "新"
     assert sorted(item.name for item in target.parent.iterdir()) == ["note.txt"]
+
+
+def test_write_media_cache_streams_digest_and_reuses_name(tmp_path: Path) -> None:
+    """分段喂字节落成内容哈希名，同内容再写回同一个名字"""
+    media_dir = tmp_path / "media"
+    name = write_media_cache(media_dir, [b"ab", b"cd"])
+    assert len(name) == 16
+    assert all(char in "0123456789abcdef" for char in name)
+    assert (media_dir / name).read_bytes() == b"abcd"
+    assert sorted(item.name for item in media_dir.iterdir()) == [name]
+
+    again = write_media_cache(media_dir, [b"abcd"])
+    assert again == name
+    assert sorted(item.name for item in media_dir.iterdir()) == [name]

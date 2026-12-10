@@ -13,8 +13,9 @@
 - 覆盖插件声明档位与分发字段默认值
 - 覆盖授权名单注入插座
 - 覆盖宿主成品路径与启用插件清单注入插座
-- 覆盖网络、任务队列与报错文案注入插座
+- 覆盖网络、任务队列、消息库与报错文案注入插座
 - 覆盖任务排队项、队列协议与主人占位填充
+- 覆盖被引媒体与已存消息形状
 """
 
 import asyncio
@@ -31,16 +32,20 @@ from finshin_sdk import (
     OWNER_PLACEHOLDER,
     PLUGIN_KIND,
     PROJECT_NAME_PATTERN,
+    BaseLogger,
     HostServices,
+    LogLevel,
     bind_access,
     bind_describe,
     bind_host_services,
+    bind_message_store,
     bind_network,
     bind_task_queue,
     describe_error,
     font_file,
     inject_owner,
     is_admin,
+    message_store,
     network_client,
     owner_id,
     plugin_catalog,
@@ -63,6 +68,7 @@ from finshin_sdk.contracts import (
     HandlerContext,
     InteractionPort,
     MessageRoute,
+    MessageStore,
     Moment,
     MomentEvent,
     PlanContext,
@@ -84,6 +90,7 @@ from finshin_sdk.contracts import (
 )
 from finshin_sdk.domain import (
     PLUGIN_DECLARATION_FILE,
+    PLUGIN_ENTRY_MODULE,
     ChatScope,
     ContentKind,
     PluginClaim,
@@ -111,6 +118,7 @@ from finshin_sdk.dto import (
     OutboundPayloadDTO,
     PrincipalDTO,
     SessionDTO,
+    StoredMessageDTO,
     TaskDTO,
     TaskRequestDTO,
 )
@@ -183,6 +191,9 @@ class _RecordingPort(InteractionPort):
 
     async def probe_existence(self, target: MessageRefDTO) -> bool:
         return True
+
+    async def fetch_media(self, ref: MessageRefDTO) -> tuple[str, ...]:
+        return ()
 
 
 def _principal() -> PrincipalDTO:
@@ -302,13 +313,63 @@ def test_task_dotted_matches_request() -> None:
     assert request.dotted == task.dotted
 
 
-def test_media_entry_defaults_to_empty_references() -> None:
-    """媒体索引只交种类即可构造，远端引用可显式给出"""
+def test_media_entry_defaults_to_empty_cache_fields() -> None:
+    """媒体索引只交种类即可构造，缓存路径与字节数可显式给出"""
     empty = MediaEntryDTO(kind=ContentKind.TEXT)
-    assert empty.file_id == ""
     assert empty.local_path == ""
-    remote = MediaEntryDTO(kind=ContentKind.TEXT, file_id="remote-1")
-    assert remote.file_id == "remote-1"
+    assert empty.size_bytes == 0
+    assert [field.name for field in fields(empty)] == [
+        "kind",
+        "local_path",
+        "size_bytes",
+        "message_id",
+        "caption",
+    ]
+    cached = MediaEntryDTO(kind=ContentKind.TEXT, local_path="abc123", size_bytes=42)
+    assert cached.local_path == "abc123"
+    assert cached.size_bytes == 42
+
+
+def test_inbound_event_reply_media_defaults_empty() -> None:
+    """被引媒体默认空元组，可按事件顺序交条目"""
+    group = _event(ChatScope.GROUP)
+    assert group.reply_media == ()
+    media = (MediaEntryDTO(kind=ContentKind.PHOTO, local_path="abc"),)
+    event = InboundEventDTO(
+        ref=group.ref,
+        principal=group.principal,
+        content=group.content,
+        scope=group.scope,
+        reply_media=media,
+    )
+    assert event.reply_media == media
+
+
+def test_stored_message_defaults_and_media_order() -> None:
+    """已存消息交定位与媒体条目，被引五项默认空"""
+    ref = MessageRefDTO(PlatformCode("demo"), ContainerCode("g100"), MessageId("1"))
+    empty = StoredMessageDTO(ref)
+    assert [field.name for field in fields(empty)] == [
+        "ref",
+        "sender_id",
+        "sender_name",
+        "created_at",
+        "text",
+        "media",
+        "reply_sender_id",
+        "reply_sender_name",
+        "reply_text",
+        "reply_kind",
+        "reply_to_bot",
+    ]
+    assert empty.sender_id == UserId("")
+    assert empty.media == ()
+    assert empty.reply_sender_id == UserId("")
+    assert empty.reply_kind is ContentKind.TEXT
+    assert empty.reply_to_bot is False
+    media = (MediaEntryDTO(kind=ContentKind.PHOTO, local_path="abc"),)
+    stored = StoredMessageDTO(ref, text="hi", media=media)
+    assert stored.media == media
 
 
 def test_row_status_has_four_values() -> None:
@@ -357,6 +418,36 @@ def test_plugin_declaration_carries_tool_specs() -> None:
 def test_plugin_declaration_file_points_to_declaration_module() -> None:
     """插件声明文件名指向代码文件"""
     assert PLUGIN_DECLARATION_FILE == "declaration.py"
+
+
+def test_plugin_entry_module_points_to_entry_module() -> None:
+    """插件入口模块名指向入口代码文件"""
+    assert PLUGIN_ENTRY_MODULE == "entry"
+
+
+def test_base_logger_forwards_to_log_sink(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """模块级日志器按来源名转调日志调用面，未绑实现时同一抛错"""
+    monkeypatch.setattr("finshin_sdk._log._sink", None)
+    logger = BaseLogger("Adapter")
+    with pytest.raises(RuntimeError, match="日志件还没绑上实现"):
+        logger.debug("调试")
+
+    rows: list[tuple[str, LogLevel, str, BaseException | None]] = []
+    monkeypatch.setattr(
+        "finshin_sdk._log._sink",
+        lambda source, level, msg, exc: rows.append((source, level, msg, exc)),
+    )
+    error = ValueError("坏了")
+    logger.debug("调试")
+    logger.info("信息")
+    logger.error("错误", error)
+    assert rows == [
+        ("Adapter", LogLevel.DEBUG, "调试", None),
+        ("Adapter", LogLevel.INFO, "信息", None),
+        ("Adapter", LogLevel.ERROR, "错误", error),
+    ]
 
 
 def test_plugin_claim_defaults_to_external() -> None:
@@ -729,6 +820,7 @@ def test_host_services_bind_every_socket(
     monkeypatch.setattr("finshin_sdk._font._font", None)
     monkeypatch.setattr("finshin_sdk._catalog._fetch", None)
     manifest = PluginManifestDTO("demo", (), PluginDeclaration("示例", "说明"))
+    store = _FakeStore()
     services = HostServices(
         logger=lambda *_: None,
         owner_of=lambda: "456",
@@ -736,6 +828,7 @@ def test_host_services_bind_every_socket(
         catalog=lambda: [manifest],
         network=cast(BaseClient, _FakeNetwork()),
         task_queue=_FakeQueue(),
+        message_store=store,
         describe=lambda exc: f"文案:{type(exc).__name__}",
         on_link_failure=lambda *_: None,
         on_link_recovery=lambda: None,
@@ -747,6 +840,7 @@ def test_host_services_bind_every_socket(
     assert font_file() == Path("font.ttf")
     assert plugin_catalog() == [manifest]
     assert owner_id() == "456"
+    assert message_store() is store
     assert describe_error(RuntimeError("x")) == "文案:RuntimeError"
 
 
@@ -784,6 +878,20 @@ class _FakeNetwork:
         timeout: float = 90.0,
     ) -> Any:
         yield "data"
+
+
+class _FakeStore:
+    """只认一条消息的消息库替身"""
+
+    def __init__(self) -> None:
+        self.stored = StoredMessageDTO(
+            MessageRefDTO(PlatformCode("demo"), ContainerCode("g100"), MessageId("1")),
+            sender_id=UserId("456"),
+            text="hi",
+        )
+
+    def fetch_message(self, ref: MessageRefDTO) -> StoredMessageDTO | None:
+        return self.stored if ref == self.stored.ref else None
 
 
 class _FakeQueue:
@@ -848,6 +956,27 @@ def test_public_sockets_return_bound_values(
     assert asyncio.run(task_queue().release()) is None
     assert queue.released is True
     assert describe_error(ValueError("x")) == "文案:ValueError"
+
+
+def test_message_store_raises_until_host_binds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """没绑消息库就调用当场抛"""
+    monkeypatch.setattr("finshin_sdk._message_store._store", None)
+
+    with pytest.raises(RuntimeError, match="消息库件还没绑上实现"):
+        message_store()
+
+
+def test_message_store_returns_bound_store() -> None:
+    """绑上假消息库后取回同一只并按定位读消息"""
+    store: MessageStore = _FakeStore()
+    bind_message_store(store)
+    assert message_store() is store
+
+    missing = MessageRefDTO(PlatformCode("demo"), ContainerCode("g100"), MessageId("9"))
+    assert message_store().fetch_message(store.stored.ref) is store.stored
+    assert message_store().fetch_message(missing) is None
 
 
 def _task_item() -> TaskItem:

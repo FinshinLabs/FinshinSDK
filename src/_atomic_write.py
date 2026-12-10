@@ -40,11 +40,11 @@ def _write_bytes_atomic(target: Path, data: bytes) -> None:
             os.fsync(handle.fileno())
         os.replace(temp_name, target)
     except OSError:
-        _discard(temp_name)
+        discard_temp(temp_name)
         raise
 
 
-def _discard(temp_name: str) -> None:
+def discard_temp(temp_name: str) -> None:
     """清掉失败残留的临时件
 
     - 删不掉也不抛错

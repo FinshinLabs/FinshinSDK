@@ -15,10 +15,10 @@
 ```powershell
 # 在主仓根执行
 python -m pytest finshin/sdk/tests -q
-python -m pytest devtools/tests/test_public_pieces.py devtools/tests/test_command_bind.py
+python -m pytest devtools/tests/test_public_pieces.py finshin/bundled/help/tests/test_command_bind.py
 ```
 
-本仓自带用例，门面代发与命令绑定仍由主仓那棵树里的用例覆盖，全量口径见 [测试](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/testing.md)。
+本仓自带用例，门面代发由主仓用例覆盖，命令绑定由帮助插件用例覆盖，全量口径见 [测试](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/testing.md)。
 
 ## 对外边界与规范
 

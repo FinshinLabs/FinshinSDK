@@ -45,6 +45,16 @@ class InteractionPort(ABC):
     async def probe_existence(self, target: MessageRefDTO) -> bool:
         """探测消息是否仍存在"""
 
+    @abstractmethod
+    async def fetch_media(self, ref: MessageRefDTO) -> tuple[str, ...]:
+        """取这条消息全部媒体的本地缓存路径
+
+        - 顺序同入站条目的 media
+        - 某张取不回在该位给空串，单张失败不抛错
+        - 入站零下载，只有调用时才取
+        - 路径末段是内容摘要（sha256 前 16 位十六进制），同一份字节跨消息、跨平台同名
+        """
+
 
 class BaseAdapter(ABC):
     """平台适配器基类
@@ -74,7 +84,7 @@ class BaseAdapter(ABC):
 
     @abstractmethod
     def attach_middleware(self, middleware: Any) -> None:
-        """把日志中间件挂到本平台的更新链
+        """把宿主交来的中间件挂到本平台的更新链
 
         - 中间件实例由装载侧交来，挂载点各平台自己认
         """

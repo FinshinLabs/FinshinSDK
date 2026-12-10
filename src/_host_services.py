@@ -1,7 +1,7 @@
 """宿主注入件整包
 
-- 宿主一次交齐日志、授权、清单、网络、任务队列、报错文案、断链与字体路径
-- 整包由装配侧交齐，各公开件由此摊开绑上，重复绑定以最后一次为准，插件不碰这一层
+- 宿主一次交齐日志、授权、清单、网络、任务队列、消息库、报错文案、断链与字体路径
+- 整包由装配侧交齐，各公开件由此摊开绑上，重复绑定以最后一次为准，插件只走公开件
 - 断链两路只供宿主自用，插件拿不到
 """
 
@@ -15,9 +15,16 @@ from ._describe import bind_describe
 from ._font import bind_font_file
 from ._link import bind_link_report
 from ._log import LogLevel, bind_logger
+from ._message_store import bind_message_store
 from ._network import bind_network
 from ._task_queue import bind_task_queue
-from .contracts import BaseClient, GrantRepository, PluginManifestDTO, TaskQueue
+from .contracts import (
+    BaseClient,
+    GrantRepository,
+    MessageStore,
+    PluginManifestDTO,
+    TaskQueue,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +42,7 @@ class HostServices:
     catalog: Callable[[], Sequence[PluginManifestDTO]]
     network: BaseClient
     task_queue: TaskQueue
+    message_store: MessageStore
     describe: Callable[[BaseException], str]
     on_link_failure: Callable[[str, BaseException, str | None], None]
     on_link_recovery: Callable[[], None]
@@ -48,6 +56,7 @@ def bind_host_services(services: HostServices) -> None:
     bind_plugin_catalog(services.catalog)
     bind_network(services.network)
     bind_task_queue(services.task_queue)
+    bind_message_store(services.message_store)
     bind_describe(services.describe)
     bind_link_report(services.on_link_failure, services.on_link_recovery)
     bind_font_file(services.font_file)

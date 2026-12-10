@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from ..domain import ChatScope, ContentKind
 from ..domain.ids import UserId
-from ._content import ContentDTO
+from ._content import ContentDTO, MediaEntryDTO
 from ._identity import MessageRefDTO, PrincipalDTO
 
 
@@ -50,7 +50,7 @@ class InboundEventDTO:
     content: ContentDTO
     scope: ChatScope
     container_name: str = ""
-    display_name: str = ""  # 落 MessageDTO.sender_name
+    display_name: str = ""  # 落消息记录的 sender_name
 
     command: CommandDTO = field(default_factory=CommandDTO)
     reply_ref: MessageRefDTO | None = None
@@ -59,5 +59,5 @@ class InboundEventDTO:
     reply_sender_name: str = ""  # 被引用消息发言人当时显示名
     reply_to_bot: bool = False  # 被引用消息由本 bot 发出
     reply_kind: ContentKind = ContentKind.TEXT  # 被引用消息的种类，文本即 TEXT
+    reply_media: tuple[MediaEntryDTO, ...] = ()  # 被引用消息的媒体条目，按事件顺序
     is_mention_bot: bool = False  # 正文点名本机器人
-    created_at: float = 0.0

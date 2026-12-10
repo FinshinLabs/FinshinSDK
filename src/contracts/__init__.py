@@ -5,6 +5,7 @@
 - 代发路由、动作、帮助与连通检查形状
 - 代发网络请求客户端基类
 - 代发授权名单仓储协议
+- 代发宿主消息库读取协议
 - 代发随包插件专用注入件
 - 代发任务排队项与宿主队列协议
 """
@@ -35,6 +36,7 @@ from ._config import (
 )
 from ._context import HandlerContext as HandlerContext
 from ._manifest import PluginManifestDTO as PluginManifestDTO
+from ._message import MessageStore as MessageStore
 from ._network import BaseClient as BaseClient
 from ._plan import (
     ConfigValues as ConfigValues,

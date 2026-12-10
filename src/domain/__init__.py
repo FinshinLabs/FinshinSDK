@@ -25,6 +25,7 @@ from ._platform import (
 )
 from ._plugin import (
     PLUGIN_DECLARATION_FILE as PLUGIN_DECLARATION_FILE,
+    PLUGIN_ENTRY_MODULE as PLUGIN_ENTRY_MODULE,
     CommandTaken as CommandTaken,
     PluginClaim as PluginClaim,
     PluginMark as PluginMark,

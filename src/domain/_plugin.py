@@ -1,6 +1,6 @@
 """插件装载词表
 
-- 定义声明文件名与对象记号
+- 定义声明文件名、入口模块名与对象记号
 - 定义命令名抢占判定的记录与结果形状
 - 定义声明档位的准入判定
 """
@@ -50,6 +50,7 @@ class CommandTaken:
 
 
 PLUGIN_DECLARATION_FILE = "declaration.py"
+PLUGIN_ENTRY_MODULE = "entry"
 
 
 class PluginMark(StrEnum):

@@ -22,6 +22,7 @@ from ._session import (
     SessionDTO as SessionDTO,
     SessionPatchDTO as SessionPatchDTO,
 )
+from ._stored import StoredMessageDTO as StoredMessageDTO
 from ._task import (
     TaskDTO as TaskDTO,
     TaskPatchDTO as TaskPatchDTO,

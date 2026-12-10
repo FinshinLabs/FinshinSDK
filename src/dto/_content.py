@@ -25,15 +25,13 @@ class ContentDTO:
 class MediaEntryDTO:
     """媒体索引条目
 
-    - `file_id` 是平台侧远端引用，空串即没有
     - `local_path` 是本地缓存路径，空串即未下载
-    - 相册按张给引用与附文，单条消息只有一项
+    - 条目在元组里的位置即同消息内第几张
+    - 相册按张给条目与附文，单条消息只有一项
     """
 
     kind: ContentKind
-    file_id: str = ""
     local_path: str = ""
-    slot: int = 0  # 同消息内多个媒体的序号
     size_bytes: int = 0
     message_id: MessageId = MessageId("")  # 该张所在消息 id，外发定位用
     caption: str = ""  # 该张自带附文

@@ -15,6 +15,12 @@
   - `ProbeRow` 改 `PlanRow`。
   - 插件与适配器改从 `finshin_sdk.contracts` 取契约，`PluginManifestDTO` 与 `RouterBuilder` 同迁。
   - `finshin_sdk`、`finshin_sdk.domain`、`finshin_sdk.domain.config` 与 `finshin_sdk.dto` 撤掉同名代发。
+- **插件入口与能力契约**：
+  - `BasePlugin.contract()` 返回 `PluginContract`，配置来源、路由、常驻循环、动作与订阅一次交齐，五个分方法删除。
+  - `BasePlugin` 改为抽象类，入口必须实现 `contract()`。
+  - 装载只认 `[project].name` 与包内固定 `entry.py`（类 `Plugin`）、`declaration.py`（常量 `DECLARATION`）。
+  - 入口模块名改由 `PLUGIN_ENTRY_MODULE` 交出。
+  - `PLUGIN_ENTRY_GROUP`、`PLUGIN_DECLARATION_GROUP`、`PLUGIN_ENTRY_ATTR`、`AdapterManifestKeys`、`ADAPTER_MANIFEST_TABLE`、`PLUGIN_NAME_PREFIX` 与 `PluginFileName` 从公开面删除。
 - **探测计划支持多条**：
   - `SourceDeclaration` 删除 `probe` 与 `probe_label`，改为 `plan_specs` 按顺序保存多条 `ConnectionPlanSpec(run, covers)`。
   - 宿主保存配置时只跑 `covers` 命中项，覆盖项须属于来源声明字段。
@@ -34,9 +40,18 @@
   - `reply` 与 `answer` 删除，改由 `send(content, *, quote=False)` 按 `quote` 决定是否引用。
   - `respond(content)` 在群聊自动引用，其余直接发。
   - `HandlerContext.mention_fragment`、`InteractionPort.mention_fragment` 与 `send_message` 的 `mention` 参数删除，入站 `is_mention_bot` 保留。
+- **媒体取回改按需**：
+  - `MediaEntryDTO` 删除 `file_id` 与 `slot`，只留种类、缓存路径、字节数、所在消息 id 与附文，位置由条目次序表达。
+  - `InteractionPort.fetch_media(ref)` 为抽象方法，外部适配器要补实现。
+  - 入站不下载，调用时取该消息的全部媒体。
+- **入站事件时间字段删除**：`InboundEventDTO.created_at` 删除，适配器的构造与读取要跟着改。
 
 ### ✨ Added
 
+- **公开工具与日志器**：
+  - 根门面新增 `BaseLogger`，按来源名转调 `log`，未绑实现时与 `log` 同样抛错。
+  - 新增发言帧 `speaker_mark`、`quote_block`、`bot_quote_block`、`clean_name`、`media_mark`、`link_mark` 与 `KIND_LABELS`。
+  - 新增文本原子写 `write_text_atomic`。
 - **插件接收配置视图**：
   - `BasePlugin.bind_config(view)` 让插件在取契约与重绑时接收当前来源 `SourceConfig(source, owner_id, data_dir)`。
   - `SourceConfig` 按 `ConfigRef(section, key)` 读配置值与文件正文。
@@ -58,6 +73,10 @@
 - **其余注入插座**：
   - 根门面新增 `bind_describe`、`describe_error`、`font_file`、`bind_plugin_catalog` 与 `plugin_catalog`。
   - 新增 `OWNER_PLACEHOLDER` 与 `inject_owner`，主人为空时正文原样交出。
+- **插件读宿主消息**：根门面新增 `message_store` 与 `bind_message_store`，`contracts` 新增 `MessageStore.fetch_message`，`dto` 新增 `StoredMessageDTO`。
+- **媒体缓存与引用媒体**：
+  - 根门面新增 `write_media_cache`，按内容摘要前 16 位命名，同一份字节只落一次。
+  - `InboundEventDTO` 新增 `reply_media`，按被引消息的媒体条目给元组。
 - **命令匹配与权限守卫**：根门面新增 `CommandMatch`、`role_of` 与 `require_role`，守卫只收档位，拒绝文案统一由接口包提供。
 - **分步输入**：
   - 根门面新增 `StepFlow` 与 `handle_command`，按命令声明绑定输入。

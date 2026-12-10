@@ -77,6 +77,9 @@ class _Port(InteractionPort):
     async def probe_existence(self, target: MessageRefDTO) -> bool:
         return True
 
+    async def fetch_media(self, ref: MessageRefDTO) -> tuple[str, ...]:
+        return ()
+
 
 class _FakeGrants:
     """内存授权名单"""

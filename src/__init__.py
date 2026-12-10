@@ -2,10 +2,10 @@
 
 - 代发宿主装配件
 - 代发整包注入件与各件绑定入口
-- 代发日志、断链上报、授权、启用清单、网络、任务队列、报错文案与全局字体路径
-- 代发发言帧、文本原子写与主人填充
+- 代发日志调用面、断链上报、授权、启用清单、网络、任务队列、消息库、报错文案与全局字体路径
+- 代发发言帧、文本原子写、媒体缓存落盘与主人填充
 - 代发命令匹配、权限守卫与分步输入
-- 接口版本、项目声明文件名与来源名形状
+- 接口版本、项目声明文件名、插件入口模块名与来源名形状
 """
 
 import re
@@ -42,9 +42,15 @@ from ._link import (
     link_up as link_up,
 )
 from ._log import (
+    BaseLogger as BaseLogger,
     LogLevel as LogLevel,
     bind_logger as bind_logger,
     log as log,
+)
+from ._media_cache import write_media_cache as write_media_cache
+from ._message_store import (
+    bind_message_store as bind_message_store,
+    message_store as message_store,
 )
 from ._network import (
     bind_network as bind_network,
@@ -71,6 +77,7 @@ from ._task_queue import (
     bind_task_queue as bind_task_queue,
     task_queue as task_queue,
 )
+from .domain import PLUGIN_ENTRY_MODULE as PLUGIN_ENTRY_MODULE
 
 # 项目声明文件名，本体、适配器与插件各带一份同格式的它
 PROJECT_MANIFEST_FILE = "pyproject.toml"
