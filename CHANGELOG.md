@@ -45,6 +45,13 @@
   - `InteractionPort.fetch_media(ref)` 为抽象方法，外部适配器要补实现。
   - 入站不下载，调用时取该消息的全部媒体。
 - **入站事件时间字段删除**：`InboundEventDTO.created_at` 删除，适配器的构造与读取要跟着改。
+- **迁移契约独立成包**：
+  - 迁移契约从 `finshin_sdk.contracts` 移到 `finshin_sdk.migration`，`contracts` 不再代发，旧名不留别名。
+  - `FillConfig`、`MoveConfig`、`DropConfig` 删除，改由 `ConfigChange(before, after, value, requires_present, requires_absent)` 表达。
+  - `ConfigAddress.section` 与 `key` 改可空，新增 `PathChange`、`DbTarget`、`DbChange`、`DbPlan` 与 `MigrationPlan`。
+  - 插件配置与库结构改交计划，不收实例与连接。
+  - 新包交出 `MigrationInstance` 协议（`read_profile`、`write_profile`、`write_plugin_state`）与 `load_version_modules(package, versions)`。
+  - 版本按 `VERSIONS` 登记顺序加载并检查安全字符与路径。
 
 ### ✨ Added
 

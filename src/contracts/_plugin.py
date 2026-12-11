@@ -25,10 +25,12 @@ class Moment(StrEnum):
     """宿主召唤插件的时机
 
     - 启动：轮询开跑前在服务线程的事件循环上召
+    - 停机：引擎退出点在停常驻循环与关平台连接前召
     - 配置已应用即召。插件来源保存后当场召，适配器来源重启后召
     """
 
     ENGINE_STARTING = auto()
+    ENGINE_STOPPING = auto()
     CONFIG_APPLIED = auto()
 
 
@@ -73,7 +75,7 @@ class MessageRoute:
 class EventSubscription:
     """一条时机订阅
 
-    - 启动时机交空元组、不看 covers
+    - 启动与停机时机交空元组、不看 covers
     - 应用时机只接收 covers 命中的变化
     - 同一时机交多条即按交出的顺序跑
     """
@@ -87,6 +89,8 @@ class EventSubscription:
             raise ValueError("订阅 covers 必须逐项为 ConfigRef")
         if self.moment == Moment.ENGINE_STARTING and self.covers:
             raise ValueError("启动时机订阅的 covers 必须为空元组")
+        if self.moment == Moment.ENGINE_STOPPING and self.covers:
+            raise ValueError("停机时机订阅的 covers 必须为空元组")
         if self.moment == Moment.CONFIG_APPLIED and not self.covers:
             raise ValueError("应用时机订阅的 covers 必须为非空元组")
 

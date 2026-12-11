@@ -17,6 +17,7 @@ packages = [
     "finshin_sdk.exceptions",
     "finshin_sdk.domain.config",
     "finshin_sdk.dto",
+    "finshin_sdk.migration",
 ]
 
 [tool.setuptools.package-data]

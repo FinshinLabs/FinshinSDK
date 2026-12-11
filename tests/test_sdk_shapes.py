@@ -16,12 +16,16 @@
 - 覆盖网络、任务队列、消息库与报错文案注入插座
 - 覆盖任务排队项、队列协议与主人占位填充
 - 覆盖被引媒体与已存消息形状
+- 迁移声明形状、加载顺序与计划类型固定
 """
 
 import asyncio
 import inspect
+import sys
+import tempfile
 from dataclasses import fields
 from pathlib import Path
+from types import ModuleType
 from typing import Any, TypeVar, cast
 
 import pytest
@@ -123,6 +127,17 @@ from finshin_sdk.dto import (
     TaskRequestDTO,
 )
 from finshin_sdk.exceptions import BotError, PluginError
+from finshin_sdk.migration import (
+    ConfigAddress,
+    ConfigChange,
+    DbChange,
+    DbPlan,
+    DbTarget,
+    MigrationInstance,
+    MigrationPlan,
+    PathChange,
+    load_version_modules,
+)
 
 _T = TypeVar("_T")
 
@@ -599,14 +614,20 @@ def test_moment_event_and_subscription_shapes() -> None:
     assert [item.name for item in fields(event)] == ["moment", "capability"]
     assert event.moment is Moment.ENGINE_STARTING
     assert event.capability is capability
-    assert {item.value for item in Moment} == {"engine_starting", "config_applied"}
+    assert {item.value for item in Moment} == {
+        "engine_starting",
+        "engine_stopping",
+        "config_applied",
+    }
     covers = (ConfigRef(section="model", key="api_key"),)
     applied = EventSubscription(Moment.CONFIG_APPLIED, covers, run)
     starting = EventSubscription(Moment.ENGINE_STARTING, (), run)
+    stopping = EventSubscription(Moment.ENGINE_STOPPING, (), run)
     names = ",".join(item.name for item in fields(applied))
     assert names == "moment,covers,run"
     assert applied.covers == covers
     assert starting.covers == ()
+    assert stopping.covers == ()
 
 
 def test_probe_spec_requires_covers_and_source_declaration_keeps_order() -> None:
@@ -670,6 +691,8 @@ def test_event_subscription_rejects_invalid_covers() -> None:
         EventSubscription(Moment.CONFIG_APPLIED, (), run)
     with pytest.raises(ValueError, match="启动时机订阅的 covers 必须为空元组"):
         EventSubscription(Moment.ENGINE_STARTING, (cover,), run)
+    with pytest.raises(ValueError, match="停机时机订阅的 covers 必须为空元组"):
+        EventSubscription(Moment.ENGINE_STOPPING, (cover,), run)
     with pytest.raises(ValueError, match="订阅 covers 必须逐项为 ConfigRef"):
         EventSubscription(
             Moment.CONFIG_APPLIED,
@@ -1024,3 +1047,112 @@ def test_inject_owner_replaces_only_with_owner() -> None:
     assert inject_owner(text, "456") == "主人是456"
     assert inject_owner(text, "  ") == text
     assert inject_owner("没有占位", "456") == "没有占位"
+
+
+def test_migration_instance_protocol_methods() -> None:
+    """迁移实例协议交出读写自描述文件三法"""
+    assert not inspect.iscoroutinefunction(MigrationInstance.read_profile)
+    assert not inspect.iscoroutinefunction(MigrationInstance.write_profile)
+    assert not inspect.iscoroutinefunction(MigrationInstance.write_plugin_state)
+    assert list(inspect.signature(MigrationInstance.write_profile).parameters) == [
+        "self",
+        "fields",
+    ]
+    assert list(inspect.signature(MigrationInstance.write_plugin_state).parameters) == [
+        "self",
+        "enabled",
+        "catalog",
+    ]
+
+
+def test_config_change_shapes() -> None:
+    """迁移声明字段名、顺序、默认值与计划成员类型固定"""
+    address = ConfigAddress("plugin.ai")
+    assert address.section is None
+    assert address.key is None
+    assert [field.name for field in fields(ConfigAddress)] == [
+        "source",
+        "section",
+        "key",
+    ]
+
+    change = ConfigChange(address, None)
+    assert change.value is None
+    assert change.requires_present == ()
+    assert change.requires_absent == ()
+    assert [field.name for field in fields(ConfigChange)] == [
+        "before",
+        "after",
+        "value",
+        "requires_present",
+        "requires_absent",
+    ]
+
+    path = PathChange("persona", None)
+    assert [field.name for field in fields(PathChange)] == ["before", "after"]
+
+    assert DbTarget("column", "temperature", "chat").table == "chat"
+    assert [field.name for field in fields(DbTarget)] == ["kind", "name", "table"]
+    assert DbTarget("table", "session").table is None
+    assert [field.name for field in fields(DbChange)] == ["target"]
+
+    plan: MigrationPlan = (change, path)
+    assert isinstance(plan[0], ConfigChange)
+    assert isinstance(plan[1], PathChange)
+
+    db_plan: DbPlan = (DbChange(DbTarget("table", "session")),)
+    assert isinstance(db_plan[0], DbChange)
+    assert MigrationPlan == tuple[ConfigChange | PathChange, ...]
+    assert DbPlan == tuple[DbChange, ...]
+
+
+def _package(name: str, root: Path) -> ModuleType:
+    """把一只目录接成可用的包对象"""
+    package = ModuleType(name)
+    package.__path__ = [str(root)]  # type: ignore[attr-defined]
+    return package
+
+
+def test_load_version_modules_keeps_given_order() -> None:
+    """版本按交入顺序加载，门面相对导入可用"""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for version, value in (("0.2.0", 2), ("0.1.0", 1)):
+            folder = root / version
+            folder.mkdir()
+            (folder / "_step.py").write_text(f"VALUE = {value}\n", encoding="utf-8")
+            (folder / "__init__.py").write_text(
+                "from . import _step\n\nVALUE = _step.VALUE\n", encoding="utf-8"
+            )
+        package = _package(f"demo_{id(root)}", root)
+        try:
+            modules = load_version_modules(package, ("0.2.0", "0.1.0"))
+            assert [module.VALUE for module in modules] == [2, 1]
+        finally:
+            for key in list(sys.modules):
+                if key.split(".", 1)[0] == package.__name__:
+                    sys.modules.pop(key, None)
+
+
+def test_load_version_modules_rejects_unsafe_version() -> None:
+    """版本串带路径分隔、上跳段或单点双点即抛"""
+    with tempfile.TemporaryDirectory() as tmp:
+        package = _package("demo_unsafe", Path(tmp))
+        with pytest.raises(ValueError, match="含不安全字符"):
+            load_version_modules(package, ("../evil",))
+        with pytest.raises(ValueError, match="含不安全字符"):
+            load_version_modules(package, ("",))
+        with pytest.raises(ValueError, match="单点或双点"):
+            load_version_modules(package, (".",))
+        with pytest.raises(ValueError, match="单点或双点"):
+            load_version_modules(package, ("..",))
+        sys.modules.pop(package.__name__, None)
+
+
+def test_load_version_modules_rejects_missing_folder() -> None:
+    """登记了但目录或门面缺失即抛"""
+    with tempfile.TemporaryDirectory() as tmp:
+        package = _package("demo_missing", Path(tmp))
+        with pytest.raises(ImportError, match="迁移版本目录读不出"):
+            load_version_modules(package, ("0.1.0",))
+        sys.modules.pop(package.__name__, None)
