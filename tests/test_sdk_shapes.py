@@ -801,6 +801,11 @@ class _FakeGrants:
         return user in self.rows
 
 
+async def _repo_of(repo: _FakeGrants) -> _FakeGrants:
+    """授权仓储的异步取值替身"""
+    return repo
+
+
 def test_access_raises_until_host_binds(monkeypatch: pytest.MonkeyPatch) -> None:
     """没绑实现就调用当场抛"""
     monkeypatch.setattr("finshin_sdk._access._owner_of", None)
@@ -815,7 +820,7 @@ def test_access_raises_until_host_binds(monkeypatch: pytest.MonkeyPatch) -> None
 def test_access_bound_runs_owner_and_admin_calls() -> None:
     """绑上假主人与假仓储后判定走通"""
     repo = _FakeGrants()
-    bind_access(lambda: "456", repo)
+    bind_access(lambda: "456", lambda: _repo_of(repo))
 
     assert owner_id() == "456"
     assert asyncio.run(is_admin(UserId("1"))) is False
@@ -847,7 +852,7 @@ def test_host_services_bind_every_socket(
     services = HostServices(
         logger=lambda *_: None,
         owner_of=lambda: "456",
-        grants=_FakeGrants(),
+        grants=lambda: _repo_of(_FakeGrants()),
         catalog=lambda: [manifest],
         network=cast(BaseClient, _FakeNetwork()),
         task_queue=_FakeQueue(),

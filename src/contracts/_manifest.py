@@ -17,3 +17,4 @@ class PluginManifestDTO:
     declaration: PluginDeclaration
     entry: str = ""
     bundled: bool = False
+    version: str = ""

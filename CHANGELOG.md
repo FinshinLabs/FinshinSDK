@@ -44,6 +44,10 @@
   - `MediaEntryDTO` 删除 `file_id` 与 `slot`，只留种类、缓存路径、字节数、所在消息 id 与附文，位置由条目次序表达。
   - `InteractionPort.fetch_media(ref)` 为抽象方法，外部适配器要补实现。
   - 入站不下载，调用时取该消息的全部媒体。
+- **宿主注入面收口**：
+  - `HostServices` 新增 `message_store`，`bind_host_services` 一次绑齐日志、主人、授权、清单、网络、任务队列、消息库、报错、断链与字体路径。
+  - `HostServices.grants` 与 `BundledTools.grants` 由实例改为 `Callable[[], Awaitable[...]]`，`bind_access` 第二参收取值函数。
+  - `GrantRepository` 只留 `finshin_sdk.contracts` 一个协议。
 - **入站事件时间字段删除**：`InboundEventDTO.created_at` 删除，适配器的构造与读取要跟着改。
 - **迁移契约独立成包**：
   - 迁移契约从 `finshin_sdk.contracts` 移到 `finshin_sdk.migration`，`contracts` 不再代发，旧名不留别名。
@@ -65,6 +69,12 @@
   - `FieldSpec.template` 非空即文件型项，支持读当前正文、读上次生效正文（`read_applied`）、读模板与写正文。
   - 新增只读项 `EFFECTIVE_PROXY_ITEM`，空串即直连。
 - **覆盖项判定**：新增 `covers_hit(covers, changed)` 按配置项交集判命中，`ConnectionPlanSpec.covers` 用 `ConfigRef` 指回配置项。
+- **插件身份、声明与加载记录**：
+  - 根门面新增 `PROJECT_NAME_PATTERN` 与 `BUNDLED_KIND`，认 `finshin-bundled-*`，宿主按 `project.name` 解析出种类与短名。
+  - `BasePlugin` 公开 `declaration` 类上注解，宿主实例化后注入。
+  - `PluginDeclaration` 新增 `priority`（默认 `PluginPriority.NORMAL`），`PluginClaim` 新增 `bundled`（默认 `False`）。
+  - 领域词表新增 `is_priority_allowed`，非内置件只许常规档。
+  - `PluginManifestDTO` 新增 `version`（已装插件的发行版本，源码插件留空）、`entry` 与 `bundled`，后两项有默认值，旧调用不改也能构造。
 - **网络插座与异常族**：
   - 根门面新增 `bind_network` 与 `network_client`，`contracts` 新增 `BaseClient`（`post_json`、`stream_post`、`get_content`）。
   - `exceptions` 新增 `NetworkError` 及 `RequestTimeoutError`、`ConnectionFailedError`、`HTTPStatusError`、`HTTPBodyError` 四子类。
@@ -88,6 +98,10 @@
 - **分步输入**：
   - 根门面新增 `StepFlow` 与 `handle_command`，按命令声明绑定输入。
   - 卡表随实例自带，按主体身份存卡，构造不再收流程名。
+
+### 🔧 Changed
+
+- **发行名单**：`SDK_DISTRIBUTION` 由包名派生，与 `pyproject.toml` 的 `[project].name` 同值。
 
 ---
 

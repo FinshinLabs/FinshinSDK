@@ -5,7 +5,7 @@
 - 断链两路只供宿主自用，插件拿不到
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,12 +33,13 @@ class HostServices:
 
     - 日志是一路回调，断链失败与恢复各一路，只归宿主
     - 清单是一支现值函数，每次调用由宿主决定读盘还是取内存
+    - 授权是一支异步取值函数，连库后才建仓储
     - 字体路径只有一只，别的成品路径插件按自己的运行数据目录拼
     """
 
     logger: Callable[[str, LogLevel, str, BaseException | None], None]
     owner_of: Callable[[], str]
-    grants: GrantRepository
+    grants: Callable[[], Awaitable[GrantRepository]]
     catalog: Callable[[], Sequence[PluginManifestDTO]]
     network: BaseClient
     task_queue: TaskQueue

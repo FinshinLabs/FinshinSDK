@@ -92,8 +92,8 @@ PROJECT_NAME_PATTERN = re.compile(
     r"(?P<short>[a-z][a-z0-9_]*)$"
 )
 
-# 接口包自己的发行件名，插件与适配器在依赖里写它
-SDK_DISTRIBUTION = "finshin-sdk"
+# 接口包自己的发行件名，由包名派生，须与 pyproject 的 project.name 同值。插件与适配器在依赖里写它
+SDK_DISTRIBUTION = __name__.replace("_", "-")
 
 # 接口包自身的版本号，装载前比对适配器清单的接口要求时取它
 SDK_VERSION = _version(SDK_DISTRIBUTION)

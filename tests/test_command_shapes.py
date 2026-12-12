@@ -111,6 +111,11 @@ class _FakeGrants:
         return user in self.members
 
 
+async def _repo_of(repo: _FakeGrants) -> _FakeGrants:
+    """授权仓储的异步取值替身"""
+    return repo
+
+
 def _event(
     *,
     user: str = "456",
@@ -420,7 +425,7 @@ def test_command_match_ignores_unmatched() -> None:
 
 def test_role_of_reads_three_levels() -> None:
     """主人、管理员与成员三档分明"""
-    bind_access(lambda: "456", _FakeGrants(("789",)))
+    bind_access(lambda: "456", lambda: _repo_of(_FakeGrants(("789",))))
     owner = PrincipalDTO(PlatformCode("demo"), ContainerCode("g100"), UserId("456"))
     admin = PrincipalDTO(PlatformCode("demo"), ContainerCode("g100"), UserId("789"))
     member = PrincipalDTO(PlatformCode("demo"), ContainerCode("g100"), UserId("999"))
@@ -431,7 +436,7 @@ def test_role_of_reads_three_levels() -> None:
 
 def test_require_role_blocks_member_with_denied_text() -> None:
     """档位不够回统一文案，不进处理函数"""
-    bind_access(lambda: "456", _FakeGrants())
+    bind_access(lambda: "456", lambda: _repo_of(_FakeGrants()))
     bind_logger(lambda *_: None)
     called: list[HandlerContext] = []
 
@@ -447,7 +452,7 @@ def test_require_role_blocks_member_with_denied_text() -> None:
 
 def test_require_role_passes_owner_and_marks_role() -> None:
     """够档放行，处理函数挂上权限档记号"""
-    bind_access(lambda: "456", _FakeGrants())
+    bind_access(lambda: "456", lambda: _repo_of(_FakeGrants()))
     called: list[HandlerContext] = []
 
     async def handler(platform_raw: object, ctx: HandlerContext) -> None:
