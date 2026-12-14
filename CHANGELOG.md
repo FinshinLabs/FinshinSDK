@@ -56,6 +56,10 @@
   - 插件配置与库结构改交计划，不收实例与连接。
   - 新包交出 `MigrationInstance` 协议（`read_profile`、`write_profile`、`write_plugin_state`）与 `load_version_modules(package, versions)`。
   - 版本按 `VERSIONS` 登记顺序加载并检查安全字符与路径。
+- **下载件声明收成三项**：
+  - `ToolSpec` 删除 `url`、`sha256`、`archive` 与 `exe`，只留 `name`、`path` 与 `member`。
+  - `path` 是 GitHub 仓内相对路径，末段后缀定解包方式，落位名取 `name`。
+  - `PluginDeclaration` 新增 `tools`，供无模块安装器的独立工具在启动结算时下载落位。
 
 ### ✨ Added
 

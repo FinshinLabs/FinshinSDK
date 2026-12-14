@@ -420,11 +420,8 @@ def test_plugin_declaration_carries_tool_specs() -> None:
 
     spec = ToolSpec(
         name="ffmpeg",
-        url="https://example.com/ffmpeg.zip",
-        sha256="3f9a2c1e4b7d6a5c8e0f1b2d3c4a5e6f7b8c9d0a1e2f3b4c5d6e7f8a9b0c1d2e",
-        archive="zip",
+        path="owner/repo/releases/download/v1.0/ffmpeg.zip",
         member="bin/ffmpeg",
-        exe="ffmpeg",
     )
     declaration = PluginDeclaration(title="示例", summary="说明", tools=(spec,))
     assert declaration.tools == (spec,)

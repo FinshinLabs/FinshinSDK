@@ -9,16 +9,14 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class ToolSpec:
-    """一件要从网络取回并落位的工具
+    """一件要从 GitHub 取回并落位的工具
 
-    - archive 为空即单文件直下，非空即压缩包扩展名
-    - member 是压缩包内要取的那份路径，单文件时留空
-    - exe 是落位后的可执行文件名，平台后缀由宿主补
+    - name 是工具名与落位文件名，Windows 由宿主补 `.exe`
+    - path 是 Release 下载路径，形状为「owner/repo/releases/download/tag/file」
+    - path 末段后缀是 `.zip`、`.tar.gz`、`.tgz` 或 `.tar` 即压缩包，此时 member 必填
+    - member 是压缩包内要取的路径，单文件时留空
     """
 
     name: str
-    url: str
-    sha256: str
-    archive: str = ""
+    path: str
     member: str = ""
-    exe: str = ""
