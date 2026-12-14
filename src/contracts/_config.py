@@ -42,7 +42,6 @@ class FieldSpec:
     - option_labels 与 options 逐位配对，长度必须相等
     - 上下界为闭区间，仅 float 字段生效
     - 显隐条件全部命中才显示，空元组即恒显
-    - tags 由交出者自定，宿主不解读
     - template 非空即文件型配置项，值是插件包内模板文件名
     """
 
@@ -57,7 +56,6 @@ class FieldSpec:
     option_labels: tuple[str, ...] = ()
     bounds: tuple[float, float] | None = None
     visible_when: tuple[FieldCondition, ...] = ()
-    tags: tuple[str, ...] = ()
     template: str = ""
 
 
