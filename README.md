@@ -13,11 +13,13 @@
 
 各接口怎么用、哪些由宿主注入，见 [插件开发](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/development-plugin.md)。对外放什么、不放什么见 [分层职责](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/coding-style.md#分层职责)。
 
-## 放在哪儿
+## 开发
 
-主仓挂载点是 `finshin/sdk/`，源码在 `src/`。分发名 `finshin-sdk`，导入包名 `finshin_sdk`。更新步骤见 [挂载子仓](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/development.md#挂载子仓)。
+接口包位于主仓的 `finshin/sdk/`，源码在 `src/`。
 
-## 跑法
+| 分发名 | 导入包名 |
+| --- | --- |
+| `finshin-sdk` | `finshin_sdk` |
 
 修改源码后，在主仓根目录重装接口包并运行测例：
 
@@ -31,6 +33,4 @@
 
 本仓自带用例，门面代发由主仓用例覆盖，命令绑定由帮助插件用例覆盖，全量口径见 [测试](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/testing.md)。
 
-## 规范
-
-写法与检查见 [代码规范](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/coding-style.md) 与 [规范扫描器](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/style-checker.md)，本仓不另立一套规范。构建、tag 与 release 附件见 [子仓供件](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/release-workflow.md#子仓供件)。
+[挂载与更新子仓](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/development.md#挂载子仓) · [分层职责](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/coding-style.md#分层职责) · [插件开发](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/development-plugin.md) · [代码规范](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/coding-style.md) · [规范扫描器](https://github.com/FinshinLabs/FinshinImpact/blob/main/docs/style-checker.md)
